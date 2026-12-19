@@ -1,4 +1,4 @@
 import type { Scanner } from '@auditor/shared';
+import { secretsScanner } from '@auditor/shared/scanners/secrets';
 
-// Task 6 registers the first real scanner.
-export const SCANNERS: Scanner[] = [];
+export const SCANNERS: Scanner[] = [secretsScanner];

@@ -1,1 +1,1 @@
-{"name":"@auditor/worker","private":true,"type":"module","scripts":{"dev":"node --watch --experimental-strip-types src/index.ts","test":"vitest run","typecheck":"tsc --noEmit"},"dependencies":{"@auditor/shared":"workspace:*"}}
+{"name":"@auditor/worker","private":true,"type":"module","scripts":{"dev":"node --watch --experimental-strip-types src/index.ts","test":"vitest run","typecheck":"tsc --noEmit"},"dependencies":{"@auditor/shared":"workspace:*","tar-stream":"^3.3.0"},"devDependencies":{"@types/tar-stream":"^3.1.5"}}

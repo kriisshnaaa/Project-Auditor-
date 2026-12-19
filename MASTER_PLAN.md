@@ -8,7 +8,7 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 - [x] Adopt separate Next.js web, Node worker, and shared TypeScript packages.
 - [x] Define UI boundary: UI primitives + tokens; feature components consume stable DTOs via a client adapter; API handlers delegate to services, never to view components.
 - [x] Documentation and test gate policy: build → unit tests → integration tests → previous-phase regression → manual verification → checkpoint.
-- [ ] Freeze API payloads with contract tests before the first report UI.
+- [x] Freeze API payloads with contract tests before the first report UI.
 - [ ] Provider abstraction for optional AI: use static explanations by default; verify available free-tier provider and model when Phase 3 starts; no surprise paid calls. Keys only through local ignored .env or hosting secret storage.
 - [ ] Never execute downloaded repo code, install its dependencies, or expose secrets. Treat repo content and LLM output as untrusted. Live sites require account-bound ownership, public-only network destinations, passive safe requests and hard limits. Harden before public launch.
 - [ ] Maintain this checklist, test log, and decision log on every change; mark blocked separately. No invented test results, accuracy, cost, or implementation claims.
@@ -18,10 +18,10 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 - [ ] T2 (implementation and native DB tests verified; Docker startup and manual psql check pending): versioned Postgres migration, shared Finding/Scanner/ScanContext DTOs, real DB roundtrip (two findings).
 - [x] T3: POST /api/scans; strict public GitHub URL parsing; invalid and duplicate submissions tested.
 - [x] T4: pg-boss lifecycle; queued/running/done/failed; preserve partial findings; failure recovery and queue integration tests.
-- [ ] T5: safe streaming tar download, archive/file/expanded byte limits, timeout, traversal/symlink rejection, guaranteed cleanup; fixture and real repo checks.
-- [ ] T6: Gitleaks adapter, redaction and scrubbed subprocess environment from day one; planted and clean fixtures; verify no full secret in persisted data.
-- [ ] T7: status API + home form + polling report UI. Contract, severity order, errors, not-found, zero findings, and end-to-end tests.
-- [ ] GATE 1: real public test repository → queue → worker → redacted finding → browser report; full suite, typecheck, lint, build.
+- [x] T5: safe streaming tar download, archive/file/expanded byte limits, timeout, traversal/symlink rejection, guaranteed cleanup; fixture and real repo checks.
+- [x] T6: Gitleaks adapter, redaction and scrubbed subprocess environment from day one; planted and clean fixtures; verify no full secret in persisted data.
+- [x] T7: status API + home form + polling report UI. Contract, severity order, errors, not-found, zero findings, and end-to-end tests.
+- [x] GATE 1 (functional; Docker startup and hosted CI remain environment-dependent): real public test repository → queue → worker → redacted finding → browser report; full suite, typecheck, lint, build.
 
 ## Phase 2 — measured detection
 - [ ] T8: OSV exact resolved dependency scanner; unsupported/versionless/network errors visibly reported.
@@ -53,4 +53,4 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
 
 ## Current checkpoint — 2026-12-19
-Task 1, 3, 4 verified. Task 2 implementation verified with PostgreSQL 16.16 and PGlite; Docker Compose launch remains unverified (no Docker in executor) and catalog inspection was performed through native SQL rather than psql. Native database tests provide the dependency gate for Tasks 3 and 4. Next: T5 safe repository fetch. 35 passing tests at this checkpoint; no active scanners, no external API keys or hosting expense. See test log for actual commands and limitations.
+Phase 1 functional gate verified: 58 automated tests, lint, typecheck, production build; browser form submission, real public synthetic fixture scan, queue, polling, 16 redacted findings in report. Task 2 native database acceptance verified; Docker Compose and psql executable checks remain pending in the deployment environment. Hosted CI not run. Next: Phase 2 T8; execution plan in docs/PHASE_2_PLAN.md. No external API keys or hosting expense.

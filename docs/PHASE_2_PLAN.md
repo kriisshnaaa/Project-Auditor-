@@ -1,0 +1,8 @@
+# Phase 2 execution plan — measured detection
+Dependency gate: Phase 1 functional browser/queue/report verification. Docker smoke verification remains an environment-dependent deployment check.
+1. T8: parse npm v1/v2/v3 lockfiles and pinned Python requirements, deduplicate dependencies, surface unsupported/unresolved entries. Query fixed public OSV endpoint with bounded requests; normalize advisory ID and applicable fixed version; no credentials, source code, arbitrary URLs or package installation. Tests first: parsing, advisory mapping, absent version, invalid response, network failure, limits. Verify known vulnerable lodash against real service, record any network failure separately and rerun complete regression.
+2. T9: registry availability and age signals; distinguish absent and transient network errors, skip private/custom registry dependencies, and use confidence and coverage notes. Unit plus real safe fixture checks.
+3. T10: build synthetic fixture apps and labeled answer key, validate schema, evaluate precision/recall, check clean fixture, test intentional expected-label mutation. Never report fabricated metrics.
+4. T11: verify actual Semgrep tool version/config and create bounded local adapter; positive/negative, timeout, sanitized environment and output tests.
+5. T12: implement and evaluate five specified AI-generated code patterns. Regression against previous scanners, measure recall and clean-fixture false positives. Gate only with measured evidence.
+Interface remains Scanner/Finding/ScanContext; do not introduce UI changes for scanners unless an existing contract cannot express required results. Reports support new scanners through existing cards.

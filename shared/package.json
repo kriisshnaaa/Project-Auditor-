@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./db": "./src/db/client.ts",
-    "./queue": "./src/queue.ts"
+    "./queue": "./src/queue.ts",
+    "./scanners/secrets": "./src/scanners/secrets.ts"
   },
   "scripts": {
     "test": "vitest run",

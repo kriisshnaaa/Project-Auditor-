@@ -1,0 +1,22 @@
+import type { Finding, ScanReport, Severity } from '@auditor/shared';
+import { FindingCard } from './FindingCard';
+
+const severityOrder: Severity[] = ['critical', 'high', 'medium', 'low', 'info'];
+export function ReportView({ report }: { report: ScanReport }) {
+  const { scan, findings } = report;
+  const status = { queued: 'Waiting for worker', running: 'Scanning repository', done: 'Scan complete', failed: 'Scan failed' }[scan.status];
+  const bySeverity = new Map<Severity, Finding[]>(severityOrder.map(s => [s, []]));
+  for (const finding of findings) bySeverity.get(finding.severity)?.push(finding);
+  return <>
+    <div className="report-head"><div><p className="eyebrow">Repository report</p><h1>{scan.repoUrl.replace('https://github.com/', '')}</h1></div><span className={`status ${scan.status}`} role="status">{status}</span></div>
+    <div className="severity-grid">{severityOrder.map(s => <div key={s} className={`severity-tile ${s}`}><span>{s}</span><strong>{bySeverity.get(s)?.length ?? 0}</strong></div>)}</div>
+    {scan.status === 'failed' && <p className="error" role="alert">{scan.error ?? 'Scan could not be completed. Results may be partial.'}</p>}
+    {scan.status === 'done' && findings.length === 0 && <div className="empty"><h2>No issues found by enabled scanners</h2><p>This result is not a guarantee of security.</p></div>}
+    {(scan.status === 'queued' || scan.status === 'running') && <p>Results update automatically as the worker runs.</p>}
+    {severityOrder.map(s => {
+      const group = bySeverity.get(s) ?? [];
+      return group.length > 0 && <section key={s} className="finding-group"><h2>{s} findings <span>{group.length}</span></h2>{group.map(f => <FindingCard key={f.id} finding={f}/>)}</section>;
+    })}
+    <p className="scope-note">Static analysis only. Credential validity is not tested. Large files and nested archives may be excluded by scanner limits; findings can include false positives.</p>
+  </>;
+}

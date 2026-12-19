@@ -1,0 +1,6 @@
+# GitHub checkpoint policy
+- User-authorized repository: https://github.com/kriisshnaaa/Project-Auditor- ; destination branch: main.
+- Synchronize each verified task/phase commit, verify the remote commit tree and CI. Do not force push or deploy.
+- Native Git authentication is unavailable in the executor; GitHub connector commits preserve tree contents and milestone order but have different hashes. The original local history is preserved in archive/original-development and the private Git bundle.
+- GitHub rejected committed provider-shaped synthetic test values. The public fixtures now contain only explicit inert markers. Tests materialize unrelated generic random samples in temporary directories, never call a provider, and always clean up. Gitleaks retains its default production rules. Provider rule-ID normalization remains unit tested, while the real CLI integration uses generic-api-key detections; earlier provider-pattern CLI evidence remains recorded in the test log.
+- Do not disable or bypass GitHub secret protection. Future evaluation fixtures must use the same temporary materialization helper or inert placeholders. No unfinished Phase 2 work is to be uploaded as a verified milestone.
