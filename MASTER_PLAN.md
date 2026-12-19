@@ -24,7 +24,7 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 - [x] GATE 1 (functional; Docker startup and hosted CI remain environment-dependent): real public test repository → queue → worker → redacted finding → browser report; full suite, typecheck, lint, build.
 
 ## Phase 2 — measured detection
-- [ ] T8: OSV exact resolved dependency scanner; unsupported/versionless/network errors visibly reported.
+- [x] T8: OSV exact resolved dependency scanner; unsupported/versionless/network errors visibly reported.
 - [ ] T9: npm/PyPI missing and recent package signals; private/custom registry exclusion; no registry-supplied executable code.
 - [ ] T10: four synthetic fixtures, validated answer key, reproducible precision/recall evaluation, clean fixture gate.
 - [ ] T11: local Semgrep runner with timeout, metrics off, scrubbed environment, normalized findings.
@@ -53,4 +53,4 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
 
 ## Current checkpoint — 2026-12-19
-Phase 1 functional gate verified: 58 automated tests, lint, typecheck, production build; browser form submission, real public synthetic fixture scan, queue, polling, 16 redacted findings in report. Task 2 native database acceptance verified; Docker Compose and psql executable checks remain pending in the deployment environment. Hosted CI not run. Next: Phase 2 T8; execution plan in docs/PHASE_2_PLAN.md. No external API keys or hosting expense.
+Phase 1 functional gate verified (58 tests, production browser E2E); Task 2 native DB verified, Docker Compose/psql and hosted CI remain pending. Phase 2 T8 verified: 65 automated tests including real Gitleaks and OSV tests, lint, typecheck, production build, native worker/DB/stored report integration and repeat original public fixture browser regression. No external API keys or hosting expense. Next: T9 phantom package signals, then T10–T12 and measured detection gate; see docs/PHASE_2_PLAN.md. Do not claim production readiness.

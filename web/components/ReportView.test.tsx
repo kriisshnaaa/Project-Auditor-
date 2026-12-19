@@ -22,3 +22,9 @@ test('shows running and failure states accurately', () => {
   expect(render({ scan: { ...scan, status: 'running' }, findings: [] })).toContain('Scanning repository');
   expect(render({ scan: { ...scan, status: 'failed', error: 'Failed: secrets' }, findings: [] })).toContain('Failed: secrets');
 });
+test('dependency evidence is not mislabeled as redacted secret data',()=>{
+ const html=render({scan,findings:[{...low,scanner:'deps',evidence:'lodash@4.17.11',fix:'4.17.21'}]});
+ expect(html).toContain('lodash@4.17.11');
+ expect(html).not.toContain('Redacted evidence');
+ expect(html).toContain('4.17.21');
+});

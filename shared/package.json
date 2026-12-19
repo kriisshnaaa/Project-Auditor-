@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./db": "./src/db/client.ts",
     "./queue": "./src/queue.ts",
-    "./scanners/secrets": "./src/scanners/secrets.ts"
+    "./scanners/secrets": "./src/scanners/secrets.ts",
+    "./scanners/deps": "./src/scanners/deps.ts"
   },
   "scripts": {
     "test": "vitest run",
