@@ -26,7 +26,7 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 ## Phase 2 — measured detection
 - [x] T8: OSV exact resolved dependency scanner; unsupported/versionless/network errors visibly reported.
 - [x] T9: npm/PyPI missing and recent package signals; private/custom registry exclusion; no registry-supplied executable code.
-- [ ] T10: four synthetic fixtures, validated answer key, reproducible precision/recall evaluation, clean fixture gate.
+- [x] T10: four synthetic fixtures, validated answer key, reproducible precision/recall evaluation, clean fixture gate.
 - [ ] T11: local Semgrep runner with timeout, metrics off, scrubbed environment, normalized findings.
 - [ ] T12: five AI mistake rules (client-exposed key, CORS, SQL concatenation, debug mode, JWT verification); positive/negative tests.
 - [ ] GATE 2: rerun Phase 1 regression and eval; rule recall >=80% on fixture set; zero medium+ clean fixture findings; publish measured results only.
@@ -53,4 +53,4 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
 
 ## Current checkpoint — 2026-12-19
-Phase 1 functional gate and GitHub CI verified. Docker/psql remain deployment-environment checks. Phase 2 T8 and T9 verified: exact advisory and public registry package checks, real API checks, native worker/DB integration, regression tests. Resume T10 evaluation (then Semgrep and measured gate). No production-readiness claim.
+Phase 1 functional gate and GitHub CI verified. Docker/psql remain deployment-environment checks. Phase 2 T8 and T9 verified: exact advisory and public registry package checks, real API checks, native worker/DB integration, regression tests. T10 evaluation verified with three active scanners; the five rule-pack labels are still false negatives until Semgrep T11/T12. Next: T11 Semgrep runner. No production-readiness claim.

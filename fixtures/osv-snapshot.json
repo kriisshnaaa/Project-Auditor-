@@ -1,0 +1,434 @@
+{
+  "lodash@4.17.11": {
+    "vulns": [
+      {
+        "id": "GHSA-29mw-wpgm-hmr9",
+        "affected": [
+          {
+            "package": {
+              "name": "lodash",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "4.0.0"
+                  },
+                  {
+                    "fixed": "4.17.21"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-35jh-r3h4-6jhm",
+        "affected": [
+          {
+            "package": {
+              "name": "lodash",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.17.21"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-jf85-cpcp-j695",
+        "affected": [
+          {
+            "package": {
+              "name": "lodash",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.17.12"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-p6mc-m468-83gw",
+        "affected": [
+          {
+            "package": {
+              "name": "lodash",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "3.7.0"
+                  },
+                  {
+                    "fixed": "4.17.19"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-r5fr-rjxr-66jc",
+        "affected": [
+          {
+            "package": {
+              "name": "lodash",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "4.0.0"
+                  },
+                  {
+                    "fixed": "4.18.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-xxjr-mmjv-4gpg",
+        "affected": [
+          {
+            "package": {
+              "name": "lodash",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "4.0.0"
+                  },
+                  {
+                    "fixed": "4.17.23"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "requests@2.19.0": {
+    "vulns": [
+      {
+        "id": "GHSA-9hjg-9r4m-mvj7",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.32.4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-9wx4-h78v-vm56",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.32.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-gc5v-m9x4-r6x2",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.33.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-j8r2-6x86-q33q",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "2.3.0"
+                  },
+                  {
+                    "fixed": "2.31.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-x84v-xcm2-53pg",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.20.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "PYSEC-2018-28",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "GIT",
+                "repo": "https://github.com/requests/requests",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "c45d7c49ea75133e52ab22a8e9e13173938e36ff"
+                  }
+                ]
+              },
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.20.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "PYSEC-2023-74",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "GIT",
+                "repo": "https://github.com/psf/requests",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5"
+                  }
+                ]
+              },
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "2.3.0"
+                  },
+                  {
+                    "fixed": "2.31.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "PYSEC-2026-1872",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.32.4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "PYSEC-2026-1873",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.32.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "PYSEC-2026-2275",
+        "affected": [
+          {
+            "package": {
+              "name": "requests",
+              "ecosystem": "PyPI",
+              "purl": "pkg:pypi/requests"
+            },
+            "ranges": [
+              {
+                "type": "ECOSYSTEM",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.33.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

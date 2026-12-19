@@ -1,0 +1,49 @@
+{
+  "nextjs-exposed-key": {
+    "expected": [
+      "generic-api-key",
+      "ai.client-exposed-secret"
+    ]
+  },
+  "express-no-auth": {
+    "expected": [
+      "ai.cors-wildcard-credentials",
+      "ai.sql-concat",
+      "ai.jwt-no-verify"
+    ]
+  },
+  "flask-debug": {
+    "expected": [
+      "generic-api-key",
+      "ai.debug-enabled"
+    ]
+  },
+  "clean-app": {
+    "expected": []
+  },
+  "phantom-deps": {
+    "expected": [
+      "phantom.missing"
+    ]
+  },
+  "vulnerable-deps": {
+    "expected": [
+      "GHSA-29mw-wpgm-hmr9",
+      "GHSA-35jh-r3h4-6jhm",
+      "GHSA-jf85-cpcp-j695",
+      "GHSA-p6mc-m468-83gw",
+      "GHSA-r5fr-rjxr-66jc",
+      "GHSA-xxjr-mmjv-4gpg",
+      "GHSA-9hjg-9r4m-mvj7",
+      "GHSA-9wx4-h78v-vm56",
+      "GHSA-gc5v-m9x4-r6x2",
+      "GHSA-j8r2-6x86-q33q",
+      "GHSA-x84v-xcm2-53pg",
+      "PYSEC-2018-28",
+      "PYSEC-2023-74",
+      "PYSEC-2026-1872",
+      "PYSEC-2026-1873",
+      "PYSEC-2026-2275"
+    ]
+  }
+}
