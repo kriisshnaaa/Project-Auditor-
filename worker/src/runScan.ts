@@ -1,4 +1,4 @@
-import type { ScanContext, Scanner } from '@auditor/shared';
+import { ScannerToolError, type ScanContext, type Scanner } from '@auditor/shared';
 import type { ScanQueries } from '@auditor/shared/db';
 import { RepoFetchError } from './fetchRepo.ts';
 
@@ -16,9 +16,9 @@ export function makeRunScan(queries: LifecycleQueries, scanners: Scanner[], with
         try {
           const findings = await scanner.run(ctx);
           await queries.addFindings(scanId, findings);
-        } catch {
+        } catch (error) {
           // Never persist untrusted exception text; it may contain secrets.
-          errors.push(scanner.id);
+          errors.push(scanner.id + (error instanceof ScannerToolError ? ' (' + error.reason + ')' : ''));
         }
       }
       });

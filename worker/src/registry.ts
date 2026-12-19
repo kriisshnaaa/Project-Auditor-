@@ -5,4 +5,6 @@ import { depsScanner } from '@auditor/shared/scanners/deps';
 
 import { phantomPackagesScanner } from '@auditor/shared/scanners/phantomPackages';
 
-export const SCANNERS: Scanner[] = [secretsScanner, depsScanner, phantomPackagesScanner];
+import { semgrepScanner } from '@auditor/shared/scanners/semgrep';
+
+export const SCANNERS: Scanner[] = [secretsScanner, depsScanner, phantomPackagesScanner, semgrepScanner];

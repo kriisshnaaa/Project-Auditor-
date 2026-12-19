@@ -1,0 +1,9 @@
+rules:
+  - id: ai.runner-test
+    languages: [javascript]
+    severity: WARNING
+    message: Synthetic test marker detected.
+    metadata:
+      severity: medium
+      fix: Remove the synthetic test marker.
+    pattern: auditor_test_marker()

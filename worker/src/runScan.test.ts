@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { makeRunScan } from './runScan';
 import { RepoFetchError } from './fetchRepo';
+import { ScannerToolError } from '@auditor/shared';
 import type { Finding, ScanContext, ScanReport, Scanner, ScanStatus } from '@auditor/shared';
 const id = 'ed15ce98-6143-4c5c-9634-d0b32df3ec2e';
 function fixture() {
@@ -47,4 +48,12 @@ test('repository failure reports a controlled reason without running scanners', 
   expect(f.statuses).toEqual(['running', 'failed']);
   expect(f.report.scan.error).toContain('Repository archive too large');
   expect(f.queries.addFindings).not.toHaveBeenCalled();
+});
+
+test('reports a controlled missing scanner binary reason while retaining partial findings',async()=>{
+ const f=fixture();
+ const unavailable:Scanner={id:'semgrep',run:async()=>{throw new ScannerToolError('Semgrep','binary not found');}};
+ await makeRunScan(f.queries,[unavailable,good],f.context)(id);
+ expect(f.report.scan.error).toBe('Failed: semgrep (binary not found)');
+ expect(f.report.findings).toEqual([finding]);
 });

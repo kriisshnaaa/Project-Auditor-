@@ -23,4 +23,13 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $tool_dir/gitleaks.tar.gz" | sha256sum --check
           tar -xzf "$tool_dir/gitleaks.tar.gz" -C "$tool_dir" gitleaks
           echo "GITLEAKS_PATH=$tool_dir/gitleaks" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Semgrep for scanner integration tests
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/auditor-semgrep"
+          "$RUNNER_TEMP/auditor-semgrep/bin/pip" install semgrep==1.190.0
+          echo "SEMGREP_PATH=$RUNNER_TEMP/auditor-semgrep/bin/semgrep" >> "$GITHUB_ENV"
       - run: pnpm check
