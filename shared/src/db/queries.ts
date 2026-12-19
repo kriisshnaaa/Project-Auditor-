@@ -1,0 +1,44 @@
+import { eq, sql } from 'drizzle-orm';
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { scans, findings } from './schema.ts';
+import type { Finding, ScanReport, ScanStatus } from '../types.ts';
+
+function toFinding(row: typeof findings.$inferSelect): Finding {
+  const { file, line, evidence, explanation, fix, ...required } = row;
+  return {
+    ...required,
+    ...(file !== null ? { file } : {}),
+    ...(line !== null ? { line } : {}),
+    ...(evidence !== null ? { evidence } : {}),
+    ...(explanation !== null ? { explanation } : {}),
+    ...(fix !== null ? { fix } : {}),
+  };
+}
+
+export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
+  return {
+    async createScan(repoUrl: string): Promise<string> {
+      const [scan] = await db.insert(scans).values({ repoUrl }).returning({ id: scans.id });
+      if (!scan) throw new Error('Scan insert returned no row');
+      return scan.id;
+    },
+    async getScan(id: string): Promise<ScanReport | null> {
+      return db.transaction(async (tx) => {
+        const [scan] = await tx.select().from(scans).where(eq(scans.id, id));
+        if (!scan) return null;
+        const rows = await tx.select().from(findings).where(eq(findings.scanId, id));
+        return { scan, findings: rows.map(toFinding) };
+      }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+    },
+    async setStatus(id: string, status: ScanStatus, error?: string): Promise<void> {
+      const [updated] = await db.update(scans).set({ status, error: error ?? null, updatedAt: sql`now()` })
+        .where(eq(scans.id, id)).returning({ id: scans.id });
+      if (!updated) throw new Error('Scan not found');
+    },
+    async addFindings(id: string, rows: Finding[]): Promise<void> {
+      if (rows.some((row) => row.scanId !== id)) throw new Error('Finding belongs to a different scan');
+      if (rows.length) await db.insert(findings).values(rows);
+    },
+  };
+}
+export type ScanQueries = ReturnType<typeof createQueries>;

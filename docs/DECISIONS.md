@@ -3,3 +3,5 @@
 - Keep TypeScript throughout as proposed. Next.js/React presentation layer separate from services, shared data contracts and worker. CSS variables and components are replaceable; API is independent.
 - Prefer free API and static fallback; defer choosing provider until Phase 3 and check current terms. No credentials required for initial scaffold. Deployment provider not chosen.
 - Move safety controls needed for live-site ownership and scanner isolation earlier than final hardening where necessary. No public launch until authorization, SSRF and isolation gates pass.
+- Task 2 ruling: Docker is unavailable here; use both PGlite for reproducible automated tests and a temporary native PostgreSQL 16 server for real driver/migration verification. Defer Docker startup and psql inspection to Phase 1 checkpoint/deployment environment. No production service chosen yet.
+- Initialize local development branch (no remote) to preserve checkpoints; project is already isolated in scratch.

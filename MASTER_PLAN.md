@@ -15,7 +15,7 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 
 ## Phase 1 — working vertical slice
 - [x] T1: workspace scaffold, smoke tests, CI lint/typecheck/test, build and serve home.
-- [ ] T2: versioned Postgres migration, shared Finding/Scanner/ScanContext DTOs, real DB roundtrip (two findings).
+- [ ] T2 (implementation and native DB tests verified; Docker startup and manual psql check pending): versioned Postgres migration, shared Finding/Scanner/ScanContext DTOs, real DB roundtrip (two findings).
 - [ ] T3: POST /api/scans; strict public GitHub URL parsing; invalid and duplicate submissions tested.
 - [ ] T4: pg-boss lifecycle; queued/running/done/failed; preserve partial findings; failure recovery and queue integration tests.
 - [ ] T5: safe streaming tar download, archive/file/expanded byte limits, timeout, traversal/symlink rejection, guaranteed cleanup; fixture and real repo checks.

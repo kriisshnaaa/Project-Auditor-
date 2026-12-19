@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: auditor
+      POSTGRES_DB: auditor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - auditor-db:/var/lib/postgresql/data
+      - ./shared/migrations/0001_scans.sql:/docker-entrypoint-initdb.d/0001_scans.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auditor -d auditor"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  auditor-db:

@@ -1,2 +1,3 @@
 export const APP_NAME = 'AI App Security Auditor';
 export const CONTRACT_VERSION = '0.1.0';
+export type { Severity, ScanStatus, Finding, ScanContext, Scanner, Scan, ScanReport } from './types.ts';
