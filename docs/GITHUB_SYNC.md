@@ -4,3 +4,8 @@
 - Native Git authentication is unavailable in the executor; GitHub connector commits preserve tree contents and milestone order but have different hashes. The original local history is preserved in archive/original-development and the private Git bundle.
 - GitHub rejected committed provider-shaped synthetic test values. The public fixtures now contain only explicit inert markers. Tests materialize unrelated generic random samples in temporary directories, never call a provider, and always clean up. Gitleaks retains its default production rules. Provider rule-ID normalization remains unit tested, while the real CLI integration uses generic-api-key detections; earlier provider-pattern CLI evidence remains recorded in the test log.
 - Do not disable or bypass GitHub secret protection. Future evaluation fixtures must use the same temporary materialization helper or inert placeholders. No unfinished Phase 2 work is to be uploaded as a verified milestone.
+
+## Sync verified
+- Remote Phase 1: d08f43a1a090a2691987eb17c3d5d741f659724a (CI run 50455563506 passed).
+- Remote Task 8: 158e100f402c582344bd511d8540fe9cb00e5a03 (CI job 50455660366 passed including pinned Gitleaks and pnpm check). Fetched remote main, tree equals the tested local snapshot exactly.
+- Active branch development-public starts at origin/main. Original commits and original paused work are retained separately. Restore of the paused T9/T10 working tree replaced its two provider-shaped fixtures with inert generic templates; evaluation confirmed the two generated generic matches and zero medium+ clean hits. The paused phase is not committed, not uploaded, and not declared complete. Continue only when requested.

@@ -25,7 +25,7 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 
 ## Phase 2 — measured detection
 - [x] T8: OSV exact resolved dependency scanner; unsupported/versionless/network errors visibly reported.
-- [ ] T9: npm/PyPI missing and recent package signals; private/custom registry exclusion; no registry-supplied executable code.
+- [x] T9: npm/PyPI missing and recent package signals; private/custom registry exclusion; no registry-supplied executable code.
 - [ ] T10: four synthetic fixtures, validated answer key, reproducible precision/recall evaluation, clean fixture gate.
 - [ ] T11: local Semgrep runner with timeout, metrics off, scrubbed environment, normalized findings.
 - [ ] T12: five AI mistake rules (client-exposed key, CORS, SQL concatenation, debug mode, JWT verification); positive/negative tests.
@@ -53,4 +53,4 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
 
 ## Current checkpoint — 2026-12-19
-Phase 1 functional gate verified (58 tests, production browser E2E); Task 2 native DB verified, Docker Compose/psql and hosted CI remain pending. Phase 2 T8 verified: 65 automated tests including real Gitleaks and OSV tests, lint, typecheck, production build, native worker/DB/stored report integration and repeat original public fixture browser regression. No external API keys or hosting expense. Next: T9 phantom package signals, then T10–T12 and measured detection gate; see docs/PHASE_2_PLAN.md. Do not claim production readiness.
+Phase 1 functional gate and GitHub CI verified. Docker/psql remain deployment-environment checks. Phase 2 T8 and T9 verified: exact advisory and public registry package checks, real API checks, native worker/DB integration, regression tests. Resume T10 evaluation (then Semgrep and measured gate). No production-readiness claim.

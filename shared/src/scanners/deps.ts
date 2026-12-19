@@ -27,8 +27,10 @@ function finding(ctx:ScanContext, dep:Dependency, advisory:Advisory):Finding {
 }
 export function makeDepsScanner(request:Query=fetch):Scanner {return {id:'deps',async run(ctx){
  let deps:Dependency[];
- try{deps=await parseDependencies(ctx.repoDir);}catch{return [info(ctx,'deps-manifest-unreadable','Dependency coverage incomplete','A manifest could not be parsed or exceeded a safety limit.')];}
+ let excluded=0;
+ try{deps=await parseDependencies(ctx.repoDir,{publicOnly:true,onExcluded:n=>{excluded=n;}});}catch{return [info(ctx,'deps-manifest-unreadable','Dependency coverage incomplete','A manifest could not be parsed or exceeded a safety limit.')];}
  const results:Finding[]=[];
+ if(excluded)results.push(info(ctx,'deps-private-skipped','Non-public dependencies skipped',excluded+' dependencies use a private, local or unsupported origin.'));
  const unresolved=deps.filter(d=>!d.version).length;
  if(unresolved)results.push(info(ctx,'deps-unresolved','Unresolved dependencies skipped',unresolved+' dependencies lack a supported exact public version.'));
  const exact=deps.filter(d=>d.version);

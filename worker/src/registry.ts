@@ -3,4 +3,6 @@ import { secretsScanner } from '@auditor/shared/scanners/secrets';
 
 import { depsScanner } from '@auditor/shared/scanners/deps';
 
-export const SCANNERS: Scanner[] = [secretsScanner, depsScanner];
+import { phantomPackagesScanner } from '@auditor/shared/scanners/phantomPackages';
+
+export const SCANNERS: Scanner[] = [secretsScanner, depsScanner, phantomPackagesScanner];

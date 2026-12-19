@@ -51,3 +51,8 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - Reapplied the already verified dependency milestone on the redesigned Phase 1 history. No scanner/worker logic changes relative to original Task 8.
 - Full pnpm check with real Gitleaks and live OSV: PASS, 35 shared + 17 web + 15 worker = 67 tests; lint, typecheck and production build pass.
 - Real report API returned the three redacted generated fixture findings. Production browser regression of the public synthetic repository passed with both scanners registered: form, navigation, polling, 16 redacted findings, no uncaught page errors.
+## Task 9 — 2026-12-19
+- Targeted RED: direct Python URL created an unintended lookup; oversized registry response was not capped. GREEN: 13 dependency/phantom tests including live OSV and npm registry, private registry exclusions, 403 and timeout info, recent publication tests; typecheck passed.
+- Registry metadata cap 12 MB; only fixed public endpoints, 100 unique packages, four concurrent lookups, five-second timeout. No package code is executed. Scope/custom registry checks shared with OSV.
+- Native DB attempt first failed because disposable old data directory had stale lock; initialized a fresh disposable native PostgreSQL instance with migration. Real registry + worker + persisted result PASS: phantom.missing critical for synthetic absent dependency, express not flagged; deps-unresolved info. No credentials required.
+- Full pnpm check (including pending eval tests) PASS: 42 shared + 17 web + 15 worker + 2 eval = 76 tests; live OSV and registry, Gitleaks, lint/types and production build.
