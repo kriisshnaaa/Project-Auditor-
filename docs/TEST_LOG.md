@@ -14,3 +14,8 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - `pnpm check`: PASS (7 tests, lint, typecheck, build).
 - Native PostgreSQL 16.16 (temporary test binary, loopback only, disposable DB): same 4/4 tests pass through actual node-postgres driver and the migration. Required disabling Unix socket creation in this executor. No credentials or external service used.
 - Docker Compose configuration included but Docker and psql executables unavailable; Docker launch and manual psql inspection not run. SQL-based integration validates the prerequisites for submission API, but deployment-specific checks remain open.
+## Task 3 — 2026-12-19
+- RED: 3 positive URL parser tests and 7 submit handler tests failed against unimplemented stubs (13 rejection tests passed).
+- GREEN: URL tests pass, submit handler tests pass, including body-size guard and sanitized storage failure.
+- Real HTTP integration: Next.js POST /api/scans returned 201 for a normalized repo, separate IDs for duplicate submissions, 400 for extra-path URL; native PostgreSQL row was confirmed queued with exact normalized URL. Catalog inspection confirmed scan and finding columns.
+- Full regression: 31 tests passed (21 shared, 9 web, 1 worker), lint/typecheck and optimized production build passed. Queue worker is not yet connected.
