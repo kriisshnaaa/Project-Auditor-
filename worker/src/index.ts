@@ -1,7 +1,40 @@
-import { CONTRACT_VERSION } from '@auditor/shared';
+import { CONTRACT_VERSION, parseGithubUrl } from '@auditor/shared';
+import { openDatabase } from '@auditor/shared/db';
+import { openQueue, SCAN_QUEUE, type ScanJob } from '@auditor/shared/queue';
+import { makeRunScan } from './runScan.ts';
+import { SCANNERS } from './registry.ts';
+
 export function workerHealth() {
   return { component: 'worker', contract: CONTRACT_VERSION, status: 'scaffold' } as const;
 }
+
+async function startWorker(connectionString: string) {
+  const database = openDatabase(connectionString);
+  const queue = await openQueue(connectionString, 'worker').catch(async (error: unknown) => {
+    await database.close();
+    throw error;
+  });
+  const runScan = makeRunScan(database.queries, SCANNERS, async (scanId, repoUrl) => {
+    const repo = parseGithubUrl(repoUrl);
+    if (!repo) throw new Error('Invalid repository');
+    // Task 5 replaces preparation with a safe repository fetch.
+    return { scanId, ...repo, repoDir: '' };
+  });
+  const stop = async () => { await queue.stop(); await database.close(); };
+  try {
+    await queue.work<ScanJob>(SCAN_QUEUE, { pollingIntervalSeconds: 1 }, async (jobs) => {
+      for (const job of jobs) await runScan(job.data.scanId);
+    });
+    console.log('Scan worker ready (scanner registry not populated yet)');
+    process.once('SIGINT', () => { void stop(); });
+    process.once('SIGTERM', () => { void stop(); });
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
 if (import.meta.url === new URL(process.argv[1] ?? '', 'file:').href) {
-  console.log(workerHealth());
+  if (!process.env.DATABASE_URL) console.log(workerHealth());
+  else startWorker(process.env.DATABASE_URL).catch(() => { console.error('Unable to start scan worker'); process.exitCode = 1; });
 }

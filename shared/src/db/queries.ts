@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { scans, findings } from './schema.ts';
 import type { Finding, ScanReport, ScanStatus } from '../types.ts';
@@ -29,6 +29,11 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
         const rows = await tx.select().from(findings).where(eq(findings.scanId, id));
         return { scan, findings: rows.map(toFinding) };
       }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+    },
+    async claimScan(id: string): Promise<boolean> {
+      const [claimed] = await db.update(scans).set({ status: 'running', error: null, updatedAt: sql`now()` })
+        .where(and(eq(scans.id, id), eq(scans.status, 'queued'))).returning({ id: scans.id });
+      return Boolean(claimed);
     },
     async setStatus(id: string, status: ScanStatus, error?: string): Promise<void> {
       const [updated] = await db.update(scans).set({ status, error: error ?? null, updatedAt: sql`now()` })

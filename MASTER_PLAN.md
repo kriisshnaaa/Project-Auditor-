@@ -17,7 +17,7 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 - [x] T1: workspace scaffold, smoke tests, CI lint/typecheck/test, build and serve home.
 - [ ] T2 (implementation and native DB tests verified; Docker startup and manual psql check pending): versioned Postgres migration, shared Finding/Scanner/ScanContext DTOs, real DB roundtrip (two findings).
 - [x] T3: POST /api/scans; strict public GitHub URL parsing; invalid and duplicate submissions tested.
-- [ ] T4: pg-boss lifecycle; queued/running/done/failed; preserve partial findings; failure recovery and queue integration tests.
+- [x] T4: pg-boss lifecycle; queued/running/done/failed; preserve partial findings; failure recovery and queue integration tests.
 - [ ] T5: safe streaming tar download, archive/file/expanded byte limits, timeout, traversal/symlink rejection, guaranteed cleanup; fixture and real repo checks.
 - [ ] T6: Gitleaks adapter, redaction and scrubbed subprocess environment from day one; planted and clean fixtures; verify no full secret in persisted data.
 - [ ] T7: status API + home form + polling report UI. Contract, severity order, errors, not-found, zero findings, and end-to-end tests.
@@ -51,3 +51,6 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 
 ## Deferred / not included in v1
 Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
+
+## Current checkpoint — 2026-12-19
+Task 1, 3, 4 verified. Task 2 implementation verified with PostgreSQL 16.16 and PGlite; Docker Compose launch remains unverified (no Docker in executor) and catalog inspection was performed through native SQL rather than psql. Native database tests provide the dependency gate for Tasks 3 and 4. Next: T5 safe repository fetch. 35 passing tests at this checkpoint; no active scanners, no external API keys or hosting expense. See test log for actual commands and limitations.

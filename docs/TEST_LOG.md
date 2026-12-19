@@ -19,3 +19,10 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - GREEN: URL tests pass, submit handler tests pass, including body-size guard and sanitized storage failure.
 - Real HTTP integration: Next.js POST /api/scans returned 201 for a normalized repo, separate IDs for duplicate submissions, 400 for extra-path URL; native PostgreSQL row was confirmed queued with exact normalized URL. Catalog inspection confirmed scan and finding columns.
 - Full regression: 31 tests passed (21 shared, 9 web, 1 worker), lint/typecheck and optimized production build passed. Queue worker is not yet connected.
+## Task 4 — 2026-12-19
+- RED: atomic scan claim test and three worker lifecycle tests failed for missing implementation.
+- GREEN: 5/5 persistence tests and 3/3 worker lifecycle tests passed. Tests cover atomic single claim, normal completion, exception isolation, preservation of successful scanner findings, and duplicate-job skip.
+- Initial typecheck caught the pg-boss type export alias (Db instead of IDatabase); verified against installed declarations and corrected.
+- Native PostgreSQL 16.16 + Next.js + pg-boss + Node worker integration: forced enqueue error rolled back the scan; POST returned 201; scan and queue row both existed; worker processed the queued job to done with an empty registry. Actual scanning remains unavailable. Lifecycle transitions observed by unit tests plus atomic claim database test.
+- Full `pnpm check`: PASS. Shared 22, web 9, worker 4 = 35 passing tests, lint, all typechecks, production build. `git diff --check`: PASS.
+- Further phase gates: safe archive extraction, scanners, report UI, actual planted-secret end-to-end and Docker boot. Worker interruption/lease recovery and hard timeouts still need hardening.

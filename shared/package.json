@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./db": "./src/db/client.ts"
+    "./db": "./src/db/client.ts",
+    "./queue": "./src/queue.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -12,7 +13,8 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "pg-boss": "^12.43.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

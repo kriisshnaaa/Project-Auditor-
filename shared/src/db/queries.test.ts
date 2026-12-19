@@ -66,3 +66,12 @@ describe('scan persistence', () => {
     expect((await q.getScan(id))?.findings).toEqual([]);
   });
 });
+
+test('only one worker can claim a queued scan', async () => {
+  const id = await q.createScan('https://github.com/example/claim');
+  const claims = await Promise.all([q.claimScan(id), q.claimScan(id)]);
+  expect(claims.sort()).toEqual([false, true]);
+  expect((await q.getScan(id))?.scan.status).toBe('running');
+  await q.setStatus(id, 'done');
+  expect(await q.claimScan(id)).toBe(false);
+});
