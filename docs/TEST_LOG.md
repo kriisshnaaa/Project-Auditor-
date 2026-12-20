@@ -96,3 +96,9 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - `pnpm eval:gate`: PASS across six synthetic fixtures (real local Gitleaks/Semgrep, OSV snapshot, controlled registry outcomes, deterministic mock AI). Access-control 1 TP, 0 FP, 0 FN; secrets 2 TP, dependencies 16 TP, phantom 1 TP, Semgrep 5 TP, no FP/FN for any scanner. Clean fixture zero total findings. These are small controlled benchmark results, not general accuracy or actual provider performance.
 - No real AI requests. Provider schema compatibility, cost measurements, native multi-connection budget verification, and broader framework/logic coverage remain pending. No public deployment or new GitHub publication.
 - Optimized production build passed. Gitleaks staged diff scan reported zero leaks; git diff check passed.
+
+## Task 15 multi-framework local gate — 2026-12-20
+- RED: Next.js/Flask direct-return findings and invalid Flask syntax coverage were missing (2 failed, 5 passed). GREEN: all 7 access-control tests passed, including positive Next.js and Flask routes, scoped/guarded negatives, string literals, and parser failure. Flask source deliberately containing a top-level exception was still analyzed successfully without execution.
+- `pnpm eval:gate`: PASS; real pinned local Gitleaks/Semgrep plus advisory snapshot, controlled registry responses, and mock AI. Three authz TP (Express, Next.js, Flask), 0 FP/FN; other scanner metrics unchanged (2/16/1/5 TP, no FP/FN). Clean fixture returned zero findings. Synthetic benchmark only, not general model accuracy.
+- Full suite: 107 passed (64 shared, 18 web, 21 worker, 4 eval); two optional live dependency checks skipped. Lint and typecheck passed. No live AI calls, native DB concurrency, or invoice verification; these remain Phase 3 gate prerequisites.
+- Production build and staged Gitleaks diff scan passed; zero leaks detected.

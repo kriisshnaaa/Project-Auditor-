@@ -2,7 +2,8 @@
   "nextjs-exposed-key": {
     "expected": [
       "generic-api-key",
-      "ai.client-exposed-secret"
+      "ai.client-exposed-secret",
+      "authz.object-ownership"
     ]
   },
   "express-no-auth": {
@@ -16,7 +17,8 @@
   "flask-debug": {
     "expected": [
       "generic-api-key",
-      "ai.debug-enabled"
+      "ai.debug-enabled",
+      "authz.object-ownership"
     ]
   },
   "clean-app": {
