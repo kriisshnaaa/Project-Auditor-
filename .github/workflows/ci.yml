@@ -33,3 +33,10 @@ jobs:
           "$RUNNER_TEMP/auditor-semgrep/bin/pip" install semgrep==1.190.0
           echo "SEMGREP_PATH=$RUNNER_TEMP/auditor-semgrep/bin/semgrep" >> "$GITHUB_ENV"
       - run: pnpm check
+      - name: Verify Semgrep rules and fixture gate
+        env:
+          SEMGREP_SEND_METRICS: 'off'
+          SEMGREP_ENABLE_VERSION_CHECK: '0'
+        run: |
+          "$SEMGREP_PATH" --test --config rules rules/tests
+          pnpm eval:gate

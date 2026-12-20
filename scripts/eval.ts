@@ -35,8 +35,13 @@ export function score(expected:Expected,observed:Record<string,Finding[]>){
  }
  return {rows:[...totals.values()].map(r=>({...r,precision:r.tp+r.fp?r.tp/(r.tp+r.fp):null,recall:r.tp+r.fn?r.tp/(r.tp+r.fn):null})),cleanViolations};
 }
+export function hasIncompleteCoverage(findings:Finding[]){
+ return findings.some(f=>f.severity==='info'&&/unavailable|unreadable|limit|manifest|incomplete/.test(f.ruleId));
+}
 async function main(){
- const expected=validateExpected(JSON.parse(await readFile(process.argv[2]??join(fixtureRoot,'expected.json'),'utf8')));
+ const gate=process.argv.includes('--gate');
+ const expectedPath=gate?join(fixtureRoot,'expected.json'):(process.argv[2]??join(fixtureRoot,'expected.json'));
+ const expected=validateExpected(JSON.parse(await readFile(expectedPath,'utf8')));
  const snapshot=JSON.parse(await readFile(join(fixtureRoot,'osv-snapshot.json'),'utf8')) as Record<string,unknown>;
  const deps=makeDepsScanner(async(_url,options)=>{
   const q=JSON.parse(String(options.body));const key=q.package.name+'@'+q.version;
@@ -58,7 +63,7 @@ async function main(){
   const source=join(fixtureRoot,fixture);
   const scan=async(repoDir:string)=>{
    for(const scanner of active){
-    try{const findings=await scanner.run({scanId:'eval',repoDir,owner:'fixture',repo:fixture});hits.push(...findings);if(findings.some(f=>/unavailable|unreadable|limit|manifest/.test(f.ruleId)))incomplete=true;}
+    try{const findings=await scanner.run({scanId:'eval',repoDir,owner:'fixture',repo:fixture});hits.push(...findings);if(hasIncompleteCoverage(findings))incomplete=true;}
     catch{console.error('Scanner failed:',fixture,scanner.id);incomplete=true;}
    }
   };
@@ -72,5 +77,11 @@ async function main(){
  console.table(report.rows.map(r=>({...r,precision:r.precision===null?'n/a':(r.precision*100).toFixed(1)+'%',recall:r.recall===null?'n/a':(r.recall*100).toFixed(1)+'%'})));
  console.log('Clean fixture medium+ findings:',report.cleanViolations);
  if(incomplete||report.cleanViolations)process.exitCode=1;
+ if(gate){
+  const recall=report.rows.find(r=>r.scanner==='semgrep')?.recall??0;
+  const clean=observed['clean-app']?.length??Infinity;
+  if(recall<0.8||clean!==0||incomplete){console.error('Phase 2 gate failed: rule recall, clean fixture or coverage');process.exitCode=1;}
+  else console.log('Phase 2 fixture gate passed: rule recall >=80%, clean fixture 0, complete fixture analysis.');
+ }
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.error(e instanceof Error?e.message:'Evaluation failed');process.exitCode=1;});

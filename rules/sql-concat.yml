@@ -1,0 +1,16 @@
+rules:
+  - id: ai.sql-concat
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: SQL text is concatenated with request input.
+    metadata:
+      severity: high
+      fix: Use a parameterized query or prepared statement and pass request values as parameters instead of concatenating them.
+    patterns:
+      - pattern-either:
+          - pattern: $SQL + req.params.$FIELD
+          - pattern: $SQL + req.query.$FIELD
+          - pattern: $SQL + req.body.$FIELD
+      - metavariable-regex:
+          metavariable: $SQL
+          regex: '(?i)^["''`](?:SELECT|INSERT|UPDATE|DELETE|WITH)\b'

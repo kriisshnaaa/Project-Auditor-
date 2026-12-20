@@ -12,7 +12,8 @@
     "typecheck": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
     "build": "pnpm --filter @auditor/web build",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "eval": "node --experimental-strip-types scripts/eval.ts"
+    "eval": "node --experimental-strip-types scripts/eval.ts",
+    "eval:gate": "node --experimental-strip-types scripts/eval.ts --gate"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

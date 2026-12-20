@@ -28,8 +28,8 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 - [x] T9: npm/PyPI missing and recent package signals; private/custom registry exclusion; no registry-supplied executable code.
 - [x] T10: four synthetic fixtures, validated answer key, reproducible precision/recall evaluation, clean fixture gate.
 - [x] T11: local Semgrep runner with timeout, metrics off, scrubbed environment, normalized findings.
-- [ ] T12: five AI mistake rules (client-exposed key, CORS, SQL concatenation, debug mode, JWT verification); positive/negative tests.
-- [ ] GATE 2: rerun Phase 1 regression and eval; rule recall >=80% on fixture set; zero medium+ clean fixture findings; publish measured results only.
+- [x] T12: five AI mistake rules (client-exposed key, CORS, SQL concatenation, debug mode, JWT verification); positive/negative tests.
+- [x] GATE 2 (local; GitHub Task 12 CI pending): rerun Phase 1 regression and eval; rule recall >=80% on fixture set; zero medium+ clean fixture findings; publish measured results only.
 
 ## Phase 3 — bounded AI layer
 - [ ] T13: static fallback plus optional provider adapter for structured plain-language fixes; top 20; redact before send; output validation; no tool access for model.
@@ -52,5 +52,5 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 ## Deferred / not included in v1
 Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
 
-## Current checkpoint — 2026-12-19
-Phase 1 functional gate and GitHub CI verified. Docker/psql remain deployment-environment checks. Phase 2 T8 and T9 verified: exact advisory and public registry package checks, real API checks, native worker/DB integration, regression tests. T10 evaluation verified with three active scanners; the five rule-pack labels are still false negatives until Semgrep T11/T12. T11 runner verified with actual Semgrep. Next: T12 five-rule pack and phase gate. No production-readiness claim.
+## Current checkpoint — 2026-12-20
+Phase 1 functional gate verified earlier; Docker/psql remain deployment-environment checks. Phase 2 T8–T11 are synchronized to GitHub; T11 hosted CI passed. T12 and the local Phase 2 fixture gate verified: 82 automated tests with real scanner and live dependency API checks, six rule test groups, lint, typecheck, production build, 100% fixture rule recall and zero clean findings. Fresh browser/native-DB end-to-end not rerun in this session. Sync the T12 checkpoint and confirm hosted CI before starting T13. No production-readiness claim.

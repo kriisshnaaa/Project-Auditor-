@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { ScannerToolError, type ToolFailure } from '../scannerError.ts';
 import type { Finding, ScanContext, Scanner, Severity } from '../types.ts';
 
-const defaultConfig=fileURLToPath(new URL('../../../rules/test-rule.yml',import.meta.url));
+const defaultConfigs=['client-exposed-secret','cors-wildcard-credentials','sql-concat','debug-enabled','jwt-no-verify'].map(name=>fileURLToPath(new URL('../../../rules/'+name+'.yml',import.meta.url)));
 const severities=new Set<Severity>(['critical','high','medium','low','info']);
 const MAX_TARGET=1_000_000, MAX_OUTPUT=8*1024*1024, MAX_FILES=5000, MAX_TOTAL=200*1024*1024;
 function info(ctx:ScanContext,ruleId:string,title:string,explanation:string):Finding{
@@ -37,7 +37,7 @@ async function copyTargets(source:string,target:string){
   await mkdir(to,{recursive:true});
   for(const entry of await readdir(from,{withFileTypes:true})){
    if(entry.isDirectory()&&!['node_modules','.git','.venv','venv'].includes(entry.name))await walk(join(from,entry.name),join(to,entry.name),depth+1);
-   if(!entry.isFile()||!(/\.(?:[cm]?js|jsx|ts|tsx|py)$/i.test(entry.name)||/^\.env(?:\..+)?$/.test(entry.name)))continue;
+   if(!entry.isFile()||!(/\.(?:[cm]?js|jsx|ts|tsx|py)$/i.test(entry.name)||/(?:^|\.)env(?:\..+)?$/.test(entry.name)))continue;
    const path=join(from,entry.name),size=(await stat(path)).size;
    if(size>MAX_TARGET||files>=MAX_FILES||total+size>MAX_TOTAL){skipped++;continue;}
    await copyFile(path,join(to,entry.name));files++;total+=size;
@@ -71,7 +71,8 @@ export function makeSemgrepScanner(options:{config?:string;binary?:string;timeou
    const findings:Finding[]=[];
    if(skipped)findings.push(info(ctx,'semgrep.target-limit','Static analysis coverage limited',skipped+' source files exceeded scan limits.'));
    if(!files)return findings;
-   const args=['scan','--config',options.config??defaultConfig,'--json','--metrics=off','--disable-version-check','--no-rewrite-rule-ids','--disable-nosem','--no-git-ignore','--jobs=2','--max-target-bytes='+MAX_TARGET,'--timeout=30','.'];
+   const configs=options.config?[options.config]:defaultConfigs;
+   const args=['scan',...configs.flatMap(config=>['--config',config]),'--json','--metrics=off','--disable-version-check','--no-rewrite-rule-ids','--disable-nosem','--no-git-ignore','--jobs=2','--max-target-bytes='+MAX_TARGET,'--timeout=30','.'];
    const raw=await invoke(binary,args,root,temporary,options.timeoutMs??120_000);
    return [...findings,...mapSemgrep(JSON.parse(raw),ctx,root)];
   }finally{await rm(temporary,{recursive:true,force:true});}

@@ -1,0 +1,21 @@
+rules:
+  - id: ai.debug-enabled
+    languages: [python]
+    severity: WARNING
+    message: Flask debug mode is explicitly enabled.
+    metadata:
+      severity: high
+      fix: Disable debug mode in deployed applications. Enable it only in a local development environment.
+    patterns:
+      - pattern: $APP.run(..., debug=True, ...)
+      - pattern-either:
+          - pattern-inside: |
+              from flask import Flask
+              ...
+              $APP = Flask(...)
+              ...
+          - pattern-inside: |
+              import flask
+              ...
+              $APP = flask.Flask(...)
+              ...

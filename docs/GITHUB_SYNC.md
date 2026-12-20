@@ -9,3 +9,6 @@
 - Remote Phase 1: d08f43a1a090a2691987eb17c3d5d741f659724a (CI run 50455563506 passed).
 - Remote Task 8: 158e100f402c582344bd511d8540fe9cb00e5a03 (CI job 50455660366 passed including pinned Gitleaks and pnpm check). Fetched remote main, tree equals the tested local snapshot exactly.
 - Active branch development-public starts at origin/main. Original commits and original paused work are retained separately. Restore of the paused T9/T10 working tree replaced its two provider-shaped fixtures with inert generic templates; evaluation confirmed the two generated generic matches and zero medium+ clean hits. The paused phase is not committed, not uploaded, and not declared complete. Continue only when requested.
+
+## Reconciled checkpoint — 2026-12-20
+- Remote main: c2fce80311377031d5c911bcf34d262154246c34 (T11), tree e54044d894d4722076011c5383c99a265a3618a2 matches local T11 exactly; T9 d98faea, T10 d8f6695. Hosted T11 CI run 50456430495 succeeded. Task 12 local gate passed; synchronization and hosted CI pending.

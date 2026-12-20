@@ -1,0 +1,11 @@
+rules:
+  - id: ai.jwt-no-verify
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: JWT claims are decoded without cryptographic verification at this call site.
+    metadata:
+      severity: medium
+      fix: If claims affect authorization, verify the signature, allowed algorithm, issuer, audience and expiry before trusting them. Decode-only calls must treat claims as untrusted.
+    pattern-either:
+      - pattern: jwt.decode(...)
+      - pattern: jsonwebtoken.decode(...)
