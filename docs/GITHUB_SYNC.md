@@ -15,3 +15,6 @@
 
 ## Task 12 synchronized — 2026-12-20
 - User explicitly approved publication to main. Remote commit 645d5201b26915e169f56d7b52f115c41813504c has the exact verified T12 tree b9697f13b479fa24d91c56d51af8d986701bd434. Hosted Verify run 50615204445 completed successfully. Local branch reconciled to remote; original T12 local commit preserved at archive/t12-local. Phase 3 work is local only.
+
+## Tasks 13 and 14 synchronized — 2026-12-20
+- User authorized publishing verified commits to main. Remote commits 9adee71 (T13 foundation), bb62942 (T13 integration), 498932c0d39437e7098b2e7be6a2b86a47418cbd (T14 budget/cache); HEAD tree 581eb77d3c3df21403c9a60689d730830f5973cb equals tested local tree. Hosted Verify run 50617003993 passed. Gitleaks on the three new commits reported zero leaks. Original local history preserved at archive/t14-local. T15 remains local.

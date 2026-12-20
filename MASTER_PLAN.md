@@ -32,8 +32,8 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 - [x] GATE 2 (local and hosted CI verified): rerun Phase 1 regression and eval; rule recall >=80% on fixture set; zero medium+ clean fixture findings; publish measured results only.
 
 ## Phase 3 — bounded AI layer
-- [x] T13 (local, mock transport; live provider gate pending T14): static fallback plus optional provider adapter for structured plain-language fixes; top 20; redact before send; output validation; no tool access for model.
-- [x] T14 (local PGlite/mock transport; native multi-connection and real billing verification pending): per-scan and daily caps, atomic counters and cache; ensure cap is enforced before external requests.
+- [x] T13 (local and hosted CI; mock transport, live provider gate pending): static fallback plus optional provider adapter for structured plain-language fixes; top 20; redact before send; output validation; no tool access for model.
+- [x] T14 (local and hosted CI; PGlite/mock transport, native multi-connection and real billing verification pending): per-scan and daily caps, atomic counters and cache; ensure cap is enforced before external requests.
 - [ ] T15: classify likely access control/IDOR issues; evidence and uncertainty; at most 15 route files, confidence thresholds and fixture eval.
 - [ ] GATE 3: mock and real provider checks, record measured costs and accuracy, fallback with no API key, prior regression clean.
 
@@ -53,4 +53,4 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
 
 ## Current checkpoint — 2026-12-20
-Phase 2 complete and synchronized (645d520, hosted CI run 50615204445 passed). Tasks 13 and 14 local gates passed: persisted scan-scoped explanations and safe SSR, optional explicitly enabled Groq adapter, DB-backed atomic per-scan/UTC-day reservation and validated prompt-hash cache. 96 tests passed, two optional live dependency checks skipped, lint/typecheck/build passed. No actual AI request, native multi-connection budget test, Docker startup or browser interaction in this session. Local estimates are not guaranteed provider billing caps. Next: synchronize the verified T13/T14 commits after explicit publication authorization; T15 access-control review with safe input/consent design; real provider verification and measurement separately. No production-readiness claim.
+Phase 2 complete and synchronized. Tasks 13 and 14 published to main 498932c after explicit user approval, tree 581eb77d matches verified local snapshot; hosted CI run 50617003993 passed. Task 15 foundation started locally: bounded route discovery (JS/TS Express and Next candidates, basic Flask decorator recognition) using locally parsed JS/TS syntax; narrow Express single-ID direct-return ORM signal and mock-model decision validation; no source, paths, identifiers, or route strings sent to model. T15 still open: integrate budgeted classifier schema and worker registry, broaden route coverage, evaluate positive/negative synthetic fixtures and perform real-provider review with explicit authorization. No provider requests or production-readiness claim.
