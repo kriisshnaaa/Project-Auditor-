@@ -70,3 +70,9 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - `pnpm check`: PASS, 78 tests passed, 4 optional real integrations skipped in baseline, lint/typecheck/optimized production build. Rerun `pnpm test` with both pinned scanner paths, TEST_REAL_OSV=1 and TEST_REAL_REGISTRY=1: PASS, 82/82 (46 shared, 17 web, 16 worker, 3 evaluation), zero skipped. Added regression test for incomplete Semgrep coverage bypassing evaluation gate.
 - `pnpm eval:gate`: PASS, real local scanners plus OSV snapshot and controlled registry outcomes, secrets 2 TP, deps 16 TP, phantom 1 TP, Semgrep 5 TP; zero FP/FN on all four; clean fixture zero total findings. Small synthetic benchmark only. Gitleaks staged source snapshot: zero leaks. Git diff check clean.
 - Prior Phase 1 browser/native PostgreSQL checks are recorded above; not repeated in the restored environment. Docker startup remains pending.
+
+## Phase 2 hosted gate / Task 13 start — 2026-12-20
+- GitHub CI `Verify` run 50615204445: completed successfully for the exact Task 12 tree.
+- Task 13 initial RED: three explain tests failed against stub (no enrichment, prompt, or fallback); client success integration test failed against stub. GREEN: 6/6 explanation and provider adapter tests (injected transport only) passed. Raw evidence, source path and repo identity absent from outbound test request. Invalid, oversized and HTTP error responses retain static guidance. No actual external inference.
+- Full `pnpm test` with Gitleaks and Semgrep paths: 86 passed, 2 optional live OSV/registry tests skipped (verified live during T12). Worker persistence and report integration for AI output still pending.
+- Final targeted rerun after correcting test typings: 6/6 passed; workspace typecheck and lint passed. No new production build since the Phase 2 hosted build; the new module is not imported by production worker yet.

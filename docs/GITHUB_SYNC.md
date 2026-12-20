@@ -12,3 +12,6 @@
 
 ## Reconciled checkpoint — 2026-12-20
 - Remote main: c2fce80311377031d5c911bcf34d262154246c34 (T11), tree e54044d894d4722076011c5383c99a265a3618a2 matches local T11 exactly; T9 d98faea, T10 d8f6695. Hosted T11 CI run 50456430495 succeeded. Task 12 local gate passed; synchronization and hosted CI pending.
+
+## Task 12 synchronized — 2026-12-20
+- User explicitly approved publication to main. Remote commit 645d5201b26915e169f56d7b52f115c41813504c has the exact verified T12 tree b9697f13b479fa24d91c56d51af8d986701bd434. Hosted Verify run 50615204445 completed successfully. Local branch reconciled to remote; original T12 local commit preserved at archive/t12-local. Phase 3 work is local only.

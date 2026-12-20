@@ -29,7 +29,7 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 - [x] T10: four synthetic fixtures, validated answer key, reproducible precision/recall evaluation, clean fixture gate.
 - [x] T11: local Semgrep runner with timeout, metrics off, scrubbed environment, normalized findings.
 - [x] T12: five AI mistake rules (client-exposed key, CORS, SQL concatenation, debug mode, JWT verification); positive/negative tests.
-- [x] GATE 2 (local; GitHub Task 12 CI pending): rerun Phase 1 regression and eval; rule recall >=80% on fixture set; zero medium+ clean fixture findings; publish measured results only.
+- [x] GATE 2 (local and hosted CI verified): rerun Phase 1 regression and eval; rule recall >=80% on fixture set; zero medium+ clean fixture findings; publish measured results only.
 
 ## Phase 3 — bounded AI layer
 - [ ] T13: static fallback plus optional provider adapter for structured plain-language fixes; top 20; redact before send; output validation; no tool access for model.
@@ -53,4 +53,4 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
 
 ## Current checkpoint — 2026-12-20
-Phase 1 functional gate verified earlier; Docker/psql remain deployment-environment checks. Phase 2 T8–T11 are synchronized to GitHub; T11 hosted CI passed. T12 and the local Phase 2 fixture gate verified: 82 automated tests with real scanner and live dependency API checks, six rule test groups, lint, typecheck, production build, 100% fixture rule recall and zero clean findings. Fresh browser/native-DB end-to-end not rerun in this session. Sync the T12 checkpoint and confirm hosted CI before starting T13. No production-readiness claim.
+Phase 1 functional gate verified earlier; Docker/psql remain deployment-environment checks. Phase 2 complete: Task 12 on GitHub main (645d520); hosted CI run 50615204445 passed, remote and verified local trees equal. Phase 3 Task 13 started locally: trusted-category-only explanation function with severity cap, static fallback and optional bounded Groq adapter. No external model calls or worker activation yet. Next: persist optional enrichment safely across all scan findings, verify report rendering, then implement Task 14 atomic budget and cache before enabling model requests. No production-readiness claim.
