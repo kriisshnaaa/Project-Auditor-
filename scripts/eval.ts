@@ -2,14 +2,14 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withSyntheticFixture } from '../fixtures/materialize.ts';
-import { SCANNERS } from '../worker/src/registry.ts';
+import { makeScanners } from '../worker/src/registry.ts';
 import { makeDepsScanner } from '../shared/src/scanners/deps.ts';
 import { makePhantomScanner } from '../shared/src/scanners/phantomPackages.ts';
 import type { Finding } from '../shared/src/types.ts';
 type Expected=Record<string,{expected:string[]}>;
 const fixtureRoot=fileURLToPath(new URL('../fixtures/',import.meta.url));
-const scanners=['secrets','deps','phantom-packages','semgrep'];
-const scannerFor=(id:string)=>id.startsWith('ai.')?'semgrep':id.startsWith('phantom.')?'phantom-packages':/^(GHSA|CVE|PYSEC|OSV|MAL)-/.test(id)?'deps':'secrets';
+const scanners=['secrets','deps','phantom-packages','semgrep','llm-authz'];
+const scannerFor=(id:string)=>id.startsWith('authz.')?'llm-authz':id.startsWith('ai.')?'semgrep':id.startsWith('phantom.')?'phantom-packages':/^(GHSA|CVE|PYSEC|OSV|MAL)-/.test(id)?'deps':'secrets';
 export function validateExpected(value:unknown):Expected{
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid expected fixture map');
  const entries=Object.entries(value);
@@ -55,7 +55,7 @@ async function main(){
   if(/\/(requests|flask)\/json$/.test(url))return Response.json({releases:{'1':[{upload_time_iso_8601:'2010-01-01T00:00:00Z'}]}});
   throw new Error('Unknown fixture registry package');
  },()=>Date.parse('2026-12-19T00:00:00Z'));
- const active=SCANNERS.map(s=>s.id==='deps'?deps:s.id==='phantom-packages'?phantom:s);
+ const active=makeScanners(()=>async()=>({verdict:'potential-idor',confidence:.85})).map(s=>s.id==='deps'?deps:s.id==='phantom-packages'?phantom:s);
  const observed:Record<string,Finding[]>={};
  let incomplete=false;
  for(const fixture of Object.keys(expected)){
@@ -73,15 +73,16 @@ async function main(){
   console.log(fixture+': '+hits.filter(f=>f.severity!=='info').map(f=>f.ruleId).join(', '));
  }
  const report=score(expected,observed);
- console.log('Synthetic fixture-level unique rule metrics; OSV snapshot + controlled registry outcomes; local analyzers real.');
+ console.log('Synthetic fixture-level unique rule metrics; OSV snapshot + controlled registry outcomes; local analyzers real; authz classification uses a mock, not a real model.');
  console.table(report.rows.map(r=>({...r,precision:r.precision===null?'n/a':(r.precision*100).toFixed(1)+'%',recall:r.recall===null?'n/a':(r.recall*100).toFixed(1)+'%'})));
  console.log('Clean fixture medium+ findings:',report.cleanViolations);
  if(incomplete||report.cleanViolations)process.exitCode=1;
  if(gate){
   const recall=report.rows.find(r=>r.scanner==='semgrep')?.recall??0;
   const clean=observed['clean-app']?.length??Infinity;
-  if(recall<0.8||clean!==0||incomplete){console.error('Phase 2 gate failed: rule recall, clean fixture or coverage');process.exitCode=1;}
-  else console.log('Phase 2 fixture gate passed: rule recall >=80%, clean fixture 0, complete fixture analysis.');
+  const authzRecall=report.rows.find(r=>r.scanner==='llm-authz')?.recall??0;
+  if(recall<0.8||authzRecall<0.8||clean!==0||incomplete){console.error('Fixture gate failed: rule recall, clean fixture or coverage');process.exitCode=1;}
+  else console.log('Fixture gate passed: Semgrep and mock-authz recall >=80%, clean fixture 0, no reported analysis limits.');
  }
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.error(e instanceof Error?e.message:'Evaluation failed');process.exitCode=1;});

@@ -2,7 +2,7 @@ import { CONTRACT_VERSION, parseGithubUrl } from '@auditor/shared';
 import { openDatabase } from '@auditor/shared/db';
 import { openQueue, SCAN_QUEUE, type ScanJob } from '@auditor/shared/queue';
 import { makeRunScan } from './runScan.ts';
-import { SCANNERS } from './registry.ts';
+import { makeScanners } from './registry.ts';
 import { withRepository } from './fetchRepo.ts';
 import { makeWorkerComplete } from './ai.ts';
 
@@ -16,7 +16,7 @@ async function startWorker(connectionString: string) {
     await database.close();
     throw error;
   });
-  const runScan = makeRunScan(database.queries, SCANNERS, async (scanId, repoUrl, use) => {
+  const runScan = makeRunScan(database.queries, makeScanners(makeWorkerComplete(database.queries,process.env,undefined,'authz')), async (scanId, repoUrl, use) => {
     const repo = parseGithubUrl(repoUrl);
     if (!repo) throw new Error('Invalid repository');
     await withRepository(repo.owner, repo.repo, ({dir}) => use({ scanId, ...repo, repoDir: dir }));

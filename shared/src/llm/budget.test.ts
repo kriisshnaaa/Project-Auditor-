@@ -41,3 +41,15 @@ test('failed provider attempt stays reserved and invalid response is not cached'
  expect(await guarded('Trusted prompt')).toBeUndefined();
  expect(complete).toHaveBeenCalledTimes(1);
 });
+test('classification uses a separate validated cache but shares the scan and daily budgets',async()=>{
+ const decision={verdict:'potential-idor',confidence:.85};
+ const complete=vi.fn(async()=>decision);
+ const opts={scanId:'scan-a',store:q,scanCap:4000,dailyCap:4000};
+ const explain=makeBudgetedComplete({...opts,complete:async()=>sample});
+ const classify=makeBudgetedComplete({...opts,complete,kind:'authz'});
+ expect(await explain('Same prompt')).toEqual(sample);
+ expect(await classify('Same prompt')).toEqual(decision);
+ expect(await classify('Same prompt')).toEqual(decision);
+ expect(await classify('Other prompt')).toBeUndefined();
+ expect(complete).toHaveBeenCalledTimes(1);
+});

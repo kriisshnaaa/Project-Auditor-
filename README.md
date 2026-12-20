@@ -29,19 +29,20 @@ Run the reproducible evaluation and rule tests:
 pnpm eval:gate
 semgrep --test --config rules rules/tests
 ```
-Set GITLEAKS_PATH and SEMGREP_PATH before evaluation. The benchmark uses six synthetic fixtures, real local Gitleaks and Semgrep, a captured OSV response snapshot and controlled registry outcomes. Live OSV and registry tests are separate (TEST_REAL_OSV=1, TEST_REAL_REGISTRY=1). Test values are generated in temporary directories from inert templates.
+Set GITLEAKS_PATH and SEMGREP_PATH before evaluation. The benchmark uses six synthetic fixtures, real local Gitleaks and Semgrep, a captured OSV response snapshot and controlled registry outcomes, and deterministic mock access-control classification. Live OSV and registry tests are separate (TEST_REAL_OSV=1, TEST_REAL_REGISTRY=1). Test values are generated in temporary directories from inert templates.
 | Scanner | True positives | False positives | False negatives | Precision | Recall |
 |---|---:|---:|---:|---:|---:|
 | Secrets | 2 | 0 | 0 | 100% | 100% |
 | OSV dependencies | 16 | 0 | 0 | 100% | 100% |
 | Phantom packages | 1 | 0 | 0 | 100% | 100% |
 | Semgrep | 5 | 0 | 0 | 100% | 100% |
+| Access-control (mock AI) | 1 | 0 | 0 | 100% | 100% |
 
 Units are unique rule IDs per fixture; numbers are measured on this small controlled benchmark, not general accuracy. Clean fixture: zero findings. Rules intentionally target specific JavaScript/TypeScript, Python and environment-file patterns; aliasing, dataflow across files, complex SQL construction and authorization logic may be missed. Findings are review signals, not confirmed exploits.
 
-## Optional AI explanations (development only)
+## Optional AI explanations and authorization triage (development only)
 
-By default the worker uses static guidance and makes **no AI requests**. Before opting in, confirm that your Groq account and model are available on the intended free plan. Set `AUDITOR_AI_ENABLED=1` and `GROQ_API_KEY` in the worker's environment (do not commit keys). T13 sends only trusted finding-category text, never repository source, raw evidence, or repository identity. Model suggestions are labeled and supplement the original guidance. Access-control AI analysis is not implemented yet.
+By default the worker uses static guidance and makes **no AI requests**. Before opting in, confirm that your Groq account and model are available on the intended free plan. Set `AUDITOR_AI_ENABLED=1` and `GROQ_API_KEY` in the worker's environment (do not commit keys). T13 sends only trusted finding-category text, never repository source, raw evidence, or repository identity. Model suggestions are labeled and supplement the original guidance. The access-control reviewer runs local analysis even without AI. It currently flags only a narrow Express inline GET handler that directly returns an ORM object selected by a request path ID without a visible ownership constraint. Next.js and Flask route candidates are discovered but not classified; global middleware, indirect handlers, other query patterns and cross-file authorization are not verified. An absence of findings therefore does not imply secure authorization. Optional AI classification receives fixed structural facts, not source, and can raise a qualified medium signal to high when its validated verdict agrees.
 
 Fresh database volumes apply `0002_llm.sql` automatically. For an existing development database, back it up and apply the versioned migration **once**, without deleting the volume:
 

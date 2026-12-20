@@ -17,3 +17,17 @@ test('enabled worker checks budget before transport and fails closed on exhauste
  await expect(factory!(ctx)('Trusted prompt')).rejects.toThrow();
  expect(request).not.toHaveBeenCalled();
 });
+test('registered reviewer uses a per-scan classifier with opt-in and budget checks',async()=>{
+ const {makeScanners}=await import('./registry.ts');
+ const {fileURLToPath}=await import('node:url');
+ const repoDir=fileURLToPath(new URL('../../fixtures/express-no-auth/',import.meta.url));
+ const q=store(),request=vi.fn(async()=>Response.json({choices:[{message:{content:'{"verdict":"potential-idor","confidence":0.85}'}}]}));
+ const env={AUDITOR_AI_ENABLED:'1',GROQ_API_KEY:'synthetic'};
+ const factory=makeWorkerComplete(q,env,request,'authz');
+ const scanner=makeScanners(factory).find(s=>s.id==='llm-authz')!;
+ expect(await scanner.run({...ctx,repoDir})).toEqual(expect.arrayContaining([expect.objectContaining({severity:'medium'})]));
+ expect(request).not.toHaveBeenCalled();
+ q.reserveLlmTokens.mockResolvedValueOnce(true);
+ expect(await scanner.run({...ctx,repoDir})).toEqual(expect.arrayContaining([expect.objectContaining({severity:'high'})]));
+ expect(request).toHaveBeenCalledTimes(1);
+});

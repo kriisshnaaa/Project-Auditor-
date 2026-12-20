@@ -17,3 +17,7 @@ test('rejects incomplete static analysis coverage even when rule recall is high'
  expect(hasIncompleteCoverage([hit('semgrep.parse-incomplete','semgrep','info')])).toBe(true);
  expect(hasIncompleteCoverage([hit('ai.one')])).toBe(false);
 });
+test('scores access-control findings as their own scanner',()=>{
+ const result=score({'clean-app':{expected:[]},demo:{expected:['authz.object-ownership']}},{demo:[hit('authz.object-ownership','llm-authz')]});
+ expect(result.rows.find(r=>r.scanner==='llm-authz')).toMatchObject({tp:1,fp:0,fn:0});
+});

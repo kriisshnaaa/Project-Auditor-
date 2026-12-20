@@ -24,3 +24,10 @@ test('rejects HTTP, invalid JSON, oversized and incomplete responses rather than
   expect(await explainFindings([row],ctx,complete)).toEqual([row]);
  }
 });
+test('selects a separate fixed schema for access-control classification',async()=>{
+ const request=vi.fn<(url:string,options:RequestInit)=>Promise<Response>>(async()=>response('{"verdict":"potential-idor","confidence":0.85}'));
+ expect(await makeGroqClient({apiKey:'test-key',request,kind:'authz'})('Structural facts')).toEqual({verdict:'potential-idor',confidence:.85});
+ const schema=JSON.parse(String(request.mock.calls[0]![1].body)).response_format.json_schema;
+ expect(schema.name).toBe('authz');
+ expect(schema.schema.required).toEqual(['verdict','confidence']);
+});

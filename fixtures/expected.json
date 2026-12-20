@@ -9,7 +9,8 @@
     "expected": [
       "ai.cors-wildcard-credentials",
       "ai.sql-concat",
-      "ai.jwt-no-verify"
+      "ai.jwt-no-verify",
+      "authz.object-ownership"
     ]
   },
   "flask-debug": {

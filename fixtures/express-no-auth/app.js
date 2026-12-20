@@ -9,3 +9,8 @@ app.get('/records/:id', (req, res) => {
   const claims = jwt.decode(req.headers.authorization);
   res.json({query, claims});
 });
+// Synthetic missing-ownership pattern; fixture is never executed.
+app.get('/invoices/:id', async (req, res) => {
+  const item = await db.invoice.findUnique({where: {id: req.params.id}});
+  res.json(item);
+});
