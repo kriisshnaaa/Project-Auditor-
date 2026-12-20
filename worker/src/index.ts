@@ -4,6 +4,7 @@ import { openQueue, SCAN_QUEUE, type ScanJob } from '@auditor/shared/queue';
 import { makeRunScan } from './runScan.ts';
 import { SCANNERS } from './registry.ts';
 import { withRepository } from './fetchRepo.ts';
+import { makeWorkerComplete } from './ai.ts';
 
 export function workerHealth() {
   return { component: 'worker', contract: CONTRACT_VERSION, status: 'scaffold' } as const;
@@ -19,7 +20,7 @@ async function startWorker(connectionString: string) {
     const repo = parseGithubUrl(repoUrl);
     if (!repo) throw new Error('Invalid repository');
     await withRepository(repo.owner, repo.repo, ({dir}) => use({ scanId, ...repo, repoDir: dir }));
-  });
+  }, makeWorkerComplete(database.queries, process.env));
   const stop = async () => { await queue.stop(); await database.close(); };
   try {
     await queue.work<ScanJob>(SCAN_QUEUE, { pollingIntervalSeconds: 1 }, async (jobs) => {

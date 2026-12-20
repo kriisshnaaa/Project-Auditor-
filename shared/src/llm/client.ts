@@ -14,7 +14,7 @@ async function readResponse(response:Response):Promise<unknown>{
   return JSON.parse(text+decoder.decode());
  }finally{reader.releaseLock();}
 }
-// Deliberately not wired to the worker until Task 14 enforces a spending cap.
+// Worker activation must go through the Task 14 budget guard.
 export function makeGroqClient(options:{apiKey:string;request?:Request}):Complete {
  const request=options.request??fetch;
  return async prompt=>{

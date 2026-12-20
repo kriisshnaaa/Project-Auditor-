@@ -38,3 +38,15 @@ Set GITLEAKS_PATH and SEMGREP_PATH before evaluation. The benchmark uses six syn
 | Semgrep | 5 | 0 | 0 | 100% | 100% |
 
 Units are unique rule IDs per fixture; numbers are measured on this small controlled benchmark, not general accuracy. Clean fixture: zero findings. Rules intentionally target specific JavaScript/TypeScript, Python and environment-file patterns; aliasing, dataflow across files, complex SQL construction and authorization logic may be missed. Findings are review signals, not confirmed exploits.
+
+## Optional AI explanations (development only)
+
+By default the worker uses static guidance and makes **no AI requests**. Before opting in, confirm that your Groq account and model are available on the intended free plan. Set `AUDITOR_AI_ENABLED=1` and `GROQ_API_KEY` in the worker's environment (do not commit keys). T13 sends only trusted finding-category text, never repository source, raw evidence, or repository identity. Model suggestions are labeled and supplement the original guidance. Access-control AI analysis is not implemented yet.
+
+Fresh database volumes apply `0002_llm.sql` automatically. For an existing development database, back it up and apply the versioned migration **once**, without deleting the volume:
+
+```sh
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared/migrations/0002_llm.sql
+```
+
+Both caps must be reserved atomically in PostgreSQL before each uncached request: `AUDITOR_AI_SCAN_TOKEN_CAP` (maximum 12000) and `AUDITOR_AI_DAILY_TOKEN_CAP` (maximum 50000, UTC day). Set either to 0 to prevent new requests. Repeated trusted prompts use a SHA-256-keyed structured response cache; failed or invalid responses are not cached. Reservations conservatively estimate input and reserve max completion tokens; attempts are never refunded. These are local token reservation ceilings, not a guaranteed provider invoice cap or exact provider usage. Missing tables, unavailable budget store, exhausted caps or API failure fall back to static guidance. Hosted AI inference and multi-connection native database testing remain pending.

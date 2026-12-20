@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { scans, findings } from './schema.ts';
+import { scans, findings, llmUsage, llmCache } from './schema.ts';
 import type { Finding, ScanReport, ScanStatus } from '../types.ts';
 
 function toFinding(row: typeof findings.$inferSelect): Finding {
@@ -17,6 +17,31 @@ function toFinding(row: typeof findings.$inferSelect): Finding {
 
 export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
   return {
+    async reserveLlmTokens(scanId:string,tokens:number,scanCap:number,dailyCap:number):Promise<boolean>{
+      if(![tokens,scanCap,dailyCap].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1_000_000_000)||!tokens||tokens>scanCap||tokens>dailyCap)return false;
+      const exhausted=new Error('Budget exhausted');
+      try{
+        return await db.transaction(async tx=>{
+          // Acquire the daily row first in every worker. Both reservations succeed or roll back together.
+          const scopes=[{scope:sql<string>`'day:' || (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date::text`,cap:dailyCap},{scope:'scan:'+scanId,cap:scanCap}];
+          for(const {scope,cap} of scopes){
+            const [reserved]=await tx.insert(llmUsage).values({scope,reservedTokens:tokens}).onConflictDoUpdate({
+              target:llmUsage.scope,set:{reservedTokens:sql`${llmUsage.reservedTokens} + ${tokens}`},
+              setWhere:sql`${llmUsage.reservedTokens} <= ${cap-tokens}`,
+            }).returning({scope:llmUsage.scope});
+            if(!reserved)throw exhausted;
+          }
+          return true;
+        });
+      }catch(error){if(error===exhausted)return false;throw error;}
+    },
+    async getLlmCached(key:string):Promise<unknown>{
+      const [row]=await db.select({response:llmCache.response}).from(llmCache).where(eq(llmCache.cacheKey,key));
+      return row?.response;
+    },
+    async putLlmCached(key:string,response:unknown):Promise<void>{
+      await db.insert(llmCache).values({cacheKey:key,response}).onConflictDoUpdate({target:llmCache.cacheKey,set:{response}});
+    },
     async createScan(repoUrl: string): Promise<string> {
       const [scan] = await db.insert(scans).values({ repoUrl }).returning({ id: scans.id });
       if (!scan) throw new Error('Scan insert returned no row');

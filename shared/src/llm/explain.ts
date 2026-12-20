@@ -21,7 +21,7 @@ function fallback(f:Finding):Finding{
  if(!signal)return f;
  return {...f,explanation:f.explanation??signal,fix:f.fix??(f.scanner==='secrets'?'Revoke or rotate any real exposed credential and store replacements securely.':'Review the relevant configuration or dependency before making changes.')};
 }
-function valid(value:unknown):value is Explanation{
+export function isExplanation(value:unknown):value is Explanation{
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  const v=value as Record<string,unknown>;
  return Object.keys(v).length===2&&[v.explanation,v.fix].every(s=>typeof s==='string'&&s.trim().length>0&&s.length<=2000);
@@ -36,7 +36,7 @@ export async function explainFindings(findings:Finding[], _ctx:ScanContext, comp
   // Only fixed, trusted category descriptions leave this boundary. No evidence, code, paths or repo metadata.
   try{
    const suggestion=await complete('Explain this potential security finding to a beginner. Give a defensive fix, avoid unverified claims or exploit steps, and return JSON with explanation and fix strings. Finding: '+signal);
-   if(valid(suggestion))result[index]={...f,explanation:f.explanation+'\nAI explanation: '+suggestion.explanation.trim(),fix:f.fix+'\nAI suggestion: '+suggestion.fix.trim()};
+   if(isExplanation(suggestion))result[index]={...f,explanation:f.explanation+'\nAI explanation: '+suggestion.explanation.trim(),fix:f.fix+'\nAI suggestion: '+suggestion.fix.trim()};
   }catch{/* Optional explanation must not prevent a completed scan. */}
  }
  return result;

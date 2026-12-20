@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./db": "./src/db/client.ts",
     "./queue": "./src/queue.ts",
+    "./llm": "./src/llm/index.ts",
     "./scanners/secrets": "./src/scanners/secrets.ts",
     "./scanners/deps": "./src/scanners/deps.ts",
     "./scanners/phantomPackages": "./src/scanners/phantomPackages.ts",

@@ -80,3 +80,7 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 ## Task 13 local integration — 2026-12-20
 - RED: missing scoped update API; worker did not enrich top 20 across scanners or attempt optional persistence. GREEN: 6 DB tests, 7 worker lifecycle tests and 5 SSR report tests passed, including cross-scan rollback, static fallback after update failure and escaped AI text.
 - Full pnpm check with pinned Gitleaks/Semgrep: PASS (90 tests, two optional live OSV/registry tests skipped; lint, typecheck, production build). No new native PostgreSQL, browser interaction or live model verification. Provider explicitly not enabled in worker pending T14.
+
+## Task 14 local gate — 2026-12-20
+- RED: missing budget module and then stub failed reservation, cache, and failed-attempt tests; worker opt-in stub failed enabled factory test. GREEN: 4 PGlite budget/guard tests and 2 worker opt-in tests passed, including concurrent reservation attempts, rollback on scan-cap rejection, cache reuse across scans, exhausted-budget static fallback, invalid-response reservation retention, and fail-closed store failure before transport.
+- Workspace typecheck/lint passed. Full pnpm test with real pinned Gitleaks/Semgrep: 96 passed, 2 optional live OSV/registry skipped; pnpm build passed. No model requests or credentials used. Native multi-connection Postgres concurrency and Docker migration application not yet exercised.
