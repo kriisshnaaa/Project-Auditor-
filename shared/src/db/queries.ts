@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { scans, findings, llmUsage, llmCache } from './schema.ts';
+import { scans, findings, llmUsage, llmCache, domainVerifications } from './schema.ts';
 import type { Finding, ScanReport, ScanStatus } from '../types.ts';
 
 function toFinding(row: typeof findings.$inferSelect): Finding {
@@ -17,6 +17,19 @@ function toFinding(row: typeof findings.$inferSelect): Finding {
 
 export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
   return {
+    async putDomainVerification(accountId:string,domain:string,tokenHash:string){
+      const expiresAt=sql`CURRENT_TIMESTAMP + interval '24 hours'`;
+      const [row]=await db.insert(domainVerifications).values({accountId,domain,tokenHash,expiresAt})
+        .onConflictDoUpdate({target:[domainVerifications.accountId,domainVerifications.domain],set:{tokenHash,expiresAt}})
+        .returning({expiresAt:domainVerifications.expiresAt});
+      if(!row)throw new Error('Verification challenge not saved');
+      return row.expiresAt;
+    },
+    async getDomainVerification(accountId:string,domain:string){
+      const [row]=await db.select({tokenHash:domainVerifications.tokenHash,expiresAt:domainVerifications.expiresAt}).from(domainVerifications)
+        .where(and(eq(domainVerifications.accountId,accountId),eq(domainVerifications.domain,domain),sql`${domainVerifications.expiresAt} > CURRENT_TIMESTAMP`));
+      return row;
+    },
     async reserveLlmTokens(scanId:string,tokens:number,scanCap:number,dailyCap:number):Promise<boolean>{
       if(![tokens,scanCap,dailyCap].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1_000_000_000)||!tokens||tokens>scanCap||tokens>dailyCap)return false;
       const exhausted=new Error('Budget exhausted');

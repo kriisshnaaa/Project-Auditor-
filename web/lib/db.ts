@@ -1,3 +1,4 @@
+import {makeDomainVerifier} from '@auditor/shared/verify';
 import { openDatabase } from '@auditor/shared/db';
 import { enqueueScan, openQueue } from '@auditor/shared/queue';
 
@@ -18,3 +19,5 @@ export async function createQueuedScan(url: string) {
   const boss = await queue;
   return database.createQueuedScan(url, (id, tx) => enqueueScan(boss, id, tx));
 }
+
+export function getDomainVerifier(){return makeDomainVerifier(getDatabase().queries);}

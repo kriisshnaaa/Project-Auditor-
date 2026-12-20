@@ -34,3 +34,9 @@ test('refuses oversized request bodies before persisting', async () => {
   expect(response.status).toBe(413);
   expect(createScan).not.toHaveBeenCalled();
 });
+test('site scan submissions are forbidden until account and ownership gates are enabled',async()=>{
+ const createScan=vi.fn();
+ expect((await submitScan(request({kind:'site',domain:'example.com'}),createScan)).status).toBe(403);
+ expect((await submitScan(request({kind:'site',repoUrl:'https://github.com/example/demo'}),createScan)).status).toBe(403);
+ expect(createScan).not.toHaveBeenCalled();
+});

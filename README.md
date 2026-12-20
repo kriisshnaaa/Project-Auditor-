@@ -51,3 +51,13 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared
 ```
 
 Both caps must be reserved atomically in PostgreSQL before each uncached request: `AUDITOR_AI_SCAN_TOKEN_CAP` (maximum 12000) and `AUDITOR_AI_DAILY_TOKEN_CAP` (maximum 50000, UTC day). Set either to 0 to prevent new requests. Repeated trusted prompts use a SHA-256-keyed structured response cache; failed or invalid responses are not cached. Reservations conservatively estimate input and reserve max completion tokens; attempts are never refunded. These are local token reservation ceilings, not a guaranteed provider invoice cap or exact provider usage. Missing tables, unavailable budget store, exhausted caps or API failure fall back to static guidance. Hosted AI inference and multi-connection native database testing remain pending.
+
+## Domain ownership foundation (Task 16; disabled until account authentication)
+The internal verification service issues a random 256-bit token for an exact DNS hostname and trusted account ID. Host the token at `https://<domain>/.well-known/auditor-verify.txt`; its SHA-256 hash is stored for 24 hours using database time. A check always fetches the current proof, rejects stale/rotated challenges and does not authorize another account or subdomain. No proof body is persisted. The public verification routes currently return 401 and site scan submissions return 403; Task 18 must supply authenticated account identity before activation, plus CSRF/rate and egress hardening before public launch.
+
+The proof client permits only public DNS names, checks every resolved A/AAAA result, connects directly to a validated IP while preserving the hostname for TLS and the Host header, uses GET on HTTPS/443, refuses redirects, and caps DNS and request time, response headers and body. It never scans arbitrary URLs or follows user-supplied redirects. Network-level egress isolation remains a deployment requirement. Do not use third-party domains for verification testing without ownership/authorization.
+
+Fresh Docker volumes apply `0003_domain_verifications.sql` automatically. Existing development databases must be backed up and migrated once:
+```sh
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared/migrations/0003_domain_verifications.sql
+```

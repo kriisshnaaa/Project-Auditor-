@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, doublePrecision, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, doublePrecision, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const scanStatus = pgEnum('scan_status', ['queued', 'running', 'done', 'failed']);
 export const severity = pgEnum('severity', ['critical', 'high', 'medium', 'low', 'info']);
@@ -36,3 +36,8 @@ export const llmUsage=pgTable('llm_usage',{
 export const llmCache=pgTable('llm_cache',{
  cacheKey:text('cache_key').primaryKey(),response:jsonb().notNull(),
 });
+
+export const domainVerifications=pgTable('domain_verifications',{
+ accountId:text('account_id').notNull(),domain:text().notNull(),tokenHash:text('token_hash').notNull(),
+ expiresAt:timestamp('expires_at',{withTimezone:true,mode:'string'}).notNull(),
+},t=>[primaryKey({columns:[t.accountId,t.domain]}),check('domain_verifications_token_hash_check',sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`)]);
