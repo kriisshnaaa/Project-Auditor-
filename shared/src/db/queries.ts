@@ -40,6 +40,17 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
         .where(eq(scans.id, id)).returning({ id: scans.id });
       if (!updated) throw new Error('Scan not found');
     },
+    async updateExplanations(id:string, rows:Finding[]):Promise<void> {
+      if(rows.some(row=>row.scanId!==id))throw new Error('Finding belongs to a different scan');
+      if(!rows.length)return;
+      await db.transaction(async tx=>{
+        for(const row of rows){
+          const [updated]=await tx.update(findings).set({explanation:row.explanation??null,fix:row.fix??null})
+            .where(and(eq(findings.id,row.id),eq(findings.scanId,id))).returning({id:findings.id});
+          if(!updated)throw new Error('Finding not found in scan');
+        }
+      });
+    },
     async addFindings(id: string, rows: Finding[]): Promise<void> {
       if (rows.some((row) => row.scanId !== id)) throw new Error('Finding belongs to a different scan');
       if (rows.length) await db.insert(findings).values(rows);

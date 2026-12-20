@@ -76,3 +76,7 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - Task 13 initial RED: three explain tests failed against stub (no enrichment, prompt, or fallback); client success integration test failed against stub. GREEN: 6/6 explanation and provider adapter tests (injected transport only) passed. Raw evidence, source path and repo identity absent from outbound test request. Invalid, oversized and HTTP error responses retain static guidance. No actual external inference.
 - Full `pnpm test` with Gitleaks and Semgrep paths: 86 passed, 2 optional live OSV/registry tests skipped (verified live during T12). Worker persistence and report integration for AI output still pending.
 - Final targeted rerun after correcting test typings: 6/6 passed; workspace typecheck and lint passed. No new production build since the Phase 2 hosted build; the new module is not imported by production worker yet.
+
+## Task 13 local integration — 2026-12-20
+- RED: missing scoped update API; worker did not enrich top 20 across scanners or attempt optional persistence. GREEN: 6 DB tests, 7 worker lifecycle tests and 5 SSR report tests passed, including cross-scan rollback, static fallback after update failure and escaped AI text.
+- Full pnpm check with pinned Gitleaks/Semgrep: PASS (90 tests, two optional live OSV/registry tests skipped; lint, typecheck, production build). No new native PostgreSQL, browser interaction or live model verification. Provider explicitly not enabled in worker pending T14.

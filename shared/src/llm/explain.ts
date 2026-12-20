@@ -18,7 +18,8 @@ function category(f:Finding):string|undefined{
 }
 function fallback(f:Finding):Finding{
  const signal=category(f);
- return {...f,explanation:f.explanation??signal??'Review the finding and its evidence; automated checks can be incomplete.',fix:f.fix??(f.scanner==='secrets'?'Revoke or rotate any real exposed credential and store replacements securely.':'Review the relevant configuration or dependency before making changes.')};
+ if(!signal)return f;
+ return {...f,explanation:f.explanation??signal,fix:f.fix??(f.scanner==='secrets'?'Revoke or rotate any real exposed credential and store replacements securely.':'Review the relevant configuration or dependency before making changes.')};
 }
 function valid(value:unknown):value is Explanation{
  if(!value||typeof value!=='object'||Array.isArray(value))return false;

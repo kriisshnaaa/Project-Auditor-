@@ -28,3 +28,8 @@ test('dependency evidence is not mislabeled as redacted secret data',()=>{
  expect(html).not.toContain('Redacted evidence');
  expect(html).toContain('4.17.21');
 });
+
+test('displays static and optional AI guidance as escaped text',()=>{
+ const html=render({scan,findings:[{...critical,explanation:'Static explanation\nAI explanation: <script>alert(1)</script>',fix:'Static fix\nAI suggestion: Rotate credential'}]});
+ expect(html).toContain('Static explanation');expect(html).toContain('AI explanation: &lt;script&gt;');expect(html).not.toContain('<script>');expect(html).toContain('AI suggestion: Rotate credential');
+});

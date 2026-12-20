@@ -4,3 +4,5 @@ export type { Severity, ScanStatus, Finding, ScanContext, Scanner, Scan, ScanRep
 
 export { parseGithubUrl } from './github.ts';
 export { ScannerToolError } from './scannerError.ts';
+
+export { explainFindings, type Complete } from './llm/explain.ts';

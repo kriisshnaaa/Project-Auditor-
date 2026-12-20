@@ -75,3 +75,16 @@ test('only one worker can claim a queued scan', async () => {
   await q.setStatus(id, 'done');
   expect(await q.claimScan(id)).toBe(false);
 });
+
+test('updates only explanation and fix for findings in the requested scan atomically', async () => {
+ const id=await q.createScan('https://github.com/example/one');
+ const other=await q.createScan('https://github.com/example/two');
+ const f:Finding={id:randomUUID(),scanId:id,scanner:'secrets',ruleId:'generic-api-key',severity:'critical',title:'Credential',confidence:.9,evidence:'safe***',fix:'Rotate'};
+ const foreign={...f,id:randomUUID(),scanId:other};
+ await q.addFindings(id,[f]); await q.addFindings(other,[foreign]);
+ await expect(q.updateExplanations(id,[{...f,fix:'New fix'},{...foreign,scanId:id,fix:'Must not change'}])).rejects.toThrow();
+ expect((await q.getScan(id))?.findings).toEqual([f]);
+ expect((await q.getScan(other))?.findings).toEqual([foreign]);
+ await q.updateExplanations(id,[{...f,title:'Must not change',evidence:'Must not change',explanation:'AI explanation: Review credential.',fix:'New fix'}]);
+ expect((await q.getScan(id))?.findings).toEqual([{...f,explanation:'AI explanation: Review credential.',fix:'New fix'}]);
+});
