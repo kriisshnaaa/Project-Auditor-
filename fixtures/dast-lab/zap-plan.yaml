@@ -1,0 +1,50 @@
+{
+  "env": {
+    "contexts": [{
+      "name": "disposable-loopback-lab",
+      "urls": ["http://127.0.0.1:17888"],
+      "includePaths": ["^http://127\\.0\\.0\\.1:17888/lab/(vulnerable|clean)/(sql|xss)(\\?.*)?$"]
+    }],
+    "parameters": {"failOnError": true, "failOnWarning": true}
+  },
+  "jobs": [
+    {
+      "type": "requestor",
+      "requests": [
+        {"url": "http://127.0.0.1:17888/lab/vulnerable/sql?q=apple", "method": "GET", "responseCode": 200},
+        {"url": "http://127.0.0.1:17888/lab/clean/sql?q=apple", "method": "GET", "responseCode": 200},
+        {"url": "http://127.0.0.1:17888/lab/vulnerable/xss?q=fixture", "method": "GET", "responseCode": 200},
+        {"url": "http://127.0.0.1:17888/lab/clean/xss?q=fixture", "method": "GET", "responseCode": 200}
+      ]
+    },
+    {
+      "type": "activeScan",
+      "parameters": {
+        "context": "disposable-loopback-lab",
+        "maxRuleDurationInMins": 1,
+        "maxScanDurationInMins": 3,
+        "threadPerHost": 1,
+        "handleAntiCSRFTokens": false,
+        "delayInMs": 250,
+        "addQueryParam": false
+      },
+      "policyDefinition": {
+        "defaultStrength": "Low",
+        "defaultThreshold": "Off",
+        "rules": [
+          {"id": 40018, "strength": "Low", "threshold": "Medium"},
+          {"id": 40012, "strength": "Low", "threshold": "Medium"}
+        ]
+      }
+    },
+    {
+      "type": "report",
+      "parameters": {
+        "template": "traditional-json",
+        "reportDir": "/tmp/auditor-dast-lab",
+        "reportFile": "zap-lab-report.json",
+        "displayReport": false
+      }
+    }
+  ]
+}

@@ -63,7 +63,8 @@ test('request budget stops breadth-first discovery at five pages',async()=>{
  const result=await makeSiteCrawler(store(),{resolve,proof:async()=>token,page}).run({...ctx,approvedPaths:paths});
  expect(result).toMatchObject({attempts:5,visited:5,unassessed:2});
  expect(page.mock.calls.map(call=>call[2])).toEqual(['/','/a','/b','/c','/d']);
-},10000);
+// Five requests each wait 1.05s and may take up to 3s in the real HTML parser.
+},30000);
 
 test('stream reader rejects oversized or compressed responses without returning contents',async()=>{
  const server=createServer((req,res)=>{
