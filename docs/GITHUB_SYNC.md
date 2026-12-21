@@ -21,3 +21,6 @@
 
 ## Task 17 checkpoint synchronized — 2026-12-21
 - User explicitly authorized publication to main. Four commits published in order: 0e11e44 (passive scanner), 6be3a28 (DAST report foundation), 3a2a5e3 (crawler), b2197f8191c7e09eac72891dd8532d18449e05fb (loopback lab preparation). Each remote tree matched its corresponding local commit exactly. Latest tree 53bc68923f5590f299a995a3200a18266ca4716c; remote main verified at b2197f8. Hosted Verify run 50798823156 completed successfully. Targeted credential-pattern checks passed; no local full Gitleaks CLI available. Original local checkpoint 668a6d5 preserved at archive/t17-local; mapping in git config and git notes. Actual live ZAP execution remains pending. New T18 work is local only.
+
+## Native database verification branch — 2026-12-21
+- User approved configuring and running Docker/PostgreSQL tests via GitHub Actions. Published exact locally tested tree d1248a9102a9f49cdb6b27893467b684cc80950f (local 49dc0bf) on verify/native-postgres-20261221, remote d2e1611d6b8417016a1c616ec28363457e1519ff. Native job 156783043346 on run 50803422668 succeeded, 4/4 tests executed. Main remains b2197f8; verification branch not merged and no deployment made.

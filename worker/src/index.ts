@@ -1,10 +1,7 @@
-import { CONTRACT_VERSION, parseGithubUrl } from '@auditor/shared';
+import { CONTRACT_VERSION } from '@auditor/shared';
 import { openDatabase } from '@auditor/shared/db';
 import { openQueue, SCAN_QUEUE, type ScanJob } from '@auditor/shared/queue';
-import { makeRunScan } from './runScan.ts';
-import { makeScanners } from './registry.ts';
-import { withRepository } from './fetchRepo.ts';
-import { makeWorkerComplete } from './ai.ts';
+import {makeSupervisedScan} from './supervisor.ts';
 
 export function workerHealth() {
   return { component: 'worker', contract: CONTRACT_VERSION, status: 'scaffold' } as const;
@@ -16,12 +13,10 @@ async function startWorker(connectionString: string) {
     await database.close();
     throw error;
   });
-  const runScan = makeRunScan(database.queries, makeScanners(makeWorkerComplete(database.queries,process.env,undefined,'authz')), async (scanId, repoUrl, use) => {
-    const repo = parseGithubUrl(repoUrl);
-    if (!repo) throw new Error('Invalid repository');
-    await withRepository(repo.owner, repo.repo, ({dir}) => use({ scanId, ...repo, repoDir: dir }));
-  }, makeWorkerComplete(database.queries, process.env));
-  const stop = async () => { await queue.stop(); await database.close(); };
+  const controller=new AbortController();
+  const runScan=makeSupervisedScan(database.queries,{connectionString,signal:controller.signal});
+  let stopping:Promise<void>|undefined;
+  const stop=()=>stopping??=(async()=>{controller.abort();await queue.stop();await database.close();})();
   try {
     await queue.work<ScanJob>(SCAN_QUEUE, { pollingIntervalSeconds: 1 }, async (jobs) => {
       for (const job of jobs) await runScan(job.data.scanId);

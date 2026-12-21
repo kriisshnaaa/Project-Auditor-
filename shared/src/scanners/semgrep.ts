@@ -48,11 +48,12 @@ async function copyTargets(source:string,target:string){
 }
 function invoke(binary:string,args:string[],cwd:string,home:string,timeoutMs:number):Promise<string>{
  return new Promise((resolve,reject)=>{
-  const child=spawn(binary,args,{cwd,detached:process.platform!=='win32',stdio:['ignore','pipe','ignore'],env:{PATH:'/usr/local/bin:/usr/bin:/bin',HOME:home,TMPDIR:home,LANG:'C.UTF-8',SEMGREP_SEND_METRICS:'off',SEMGREP_ENABLE_VERSION_CHECK:'0'},windowsHide:true});
+  const detached=process.platform!=='win32'&&process.env.AUDITOR_SCAN_PROCESS!=='1';
+  const child=spawn(binary,args,{cwd,detached,stdio:['ignore','pipe','ignore'],env:{PATH:'/usr/local/bin:/usr/bin:/bin',HOME:home,TMPDIR:home,LANG:'C.UTF-8',SEMGREP_SEND_METRICS:'off',SEMGREP_ENABLE_VERSION_CHECK:'0'},windowsHide:true});
   let output:Buffer[]=[],size=0,failure:ToolFailure|undefined;
   const terminate=(message:ToolFailure)=>{
    failure=message;
-   if(child.pid){try{if(process.platform!=='win32')process.kill(-child.pid,'SIGKILL');else child.kill('SIGKILL');}catch{/* Already exited */}}
+   if(child.pid){try{if(detached)process.kill(-child.pid,'SIGKILL');else if(process.env.AUDITOR_SCAN_PROCESS==='1'&&process.platform!=='win32')process.kill(-process.pid,'SIGKILL');else child.kill('SIGKILL');}catch{/* Already exited */}}
   };
   const timer=setTimeout(()=>terminate('timed out'),timeoutMs);
   child.stdout.on('data',(chunk:Buffer)=>{size+=chunk.length;if(size>MAX_OUTPUT){output=[];terminate('output exceeded limit');}else if(!failure)output.push(chunk);});

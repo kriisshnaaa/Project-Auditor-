@@ -5,13 +5,11 @@ import { RepoFetchError } from './fetchRepo.ts';
 type LifecycleQueries = Pick<ScanQueries, 'getScan' | 'claimScan' | 'addFindings' | 'updateExplanations' | 'setStatus'>;
 type ContextScope = (id: string, repoUrl: string, use: (ctx: ScanContext) => Promise<void>) => Promise<void>;
 
-export function makeRunScan(queries: LifecycleQueries, scanners: Scanner[], withContext: ContextScope, makeComplete?: (ctx:ScanContext)=>Complete|undefined) {
-  return async function runScan(scanId: string): Promise<void> {
-    const report = await queries.getScan(scanId);
-    if (!report || !await queries.claimScan(scanId)) return;
+export function makeClaimedScan(queries: Pick<LifecycleQueries,'addFindings'|'updateExplanations'>, scanners: Scanner[], withContext: ContextScope, makeComplete?: (ctx:ScanContext)=>Complete|undefined) {
+  return async function runClaimedScan(scanId:string,repoUrl:string):Promise<{status:'done'|'failed';error?:string}> {
     const errors: string[] = [];
     try {
-      await withContext(scanId, report.scan.repoUrl, async (ctx) => {
+      await withContext(scanId, repoUrl, async (ctx) => {
       const persisted:Finding[]=[];
       for (const scanner of scanners) {
         try {
@@ -32,7 +30,16 @@ export function makeRunScan(queries: LifecycleQueries, scanners: Scanner[], with
     } catch (error) {
       errors.push(error instanceof RepoFetchError ? error.message : 'repository preparation');
     }
-    if (errors.length) await queries.setStatus(scanId, 'failed', `Failed: ${errors.join(', ')}`);
-    else await queries.setStatus(scanId, 'done');
+    return errors.length?{status:'failed',error:`Failed: ${errors.join(', ')}`}:{status:'done'};
   };
+}
+
+export function makeRunScan(queries:LifecycleQueries,scanners:Scanner[],withContext:ContextScope,makeComplete?:(ctx:ScanContext)=>Complete|undefined){
+ const runClaimed=makeClaimedScan(queries,scanners,withContext,makeComplete);
+ return async (scanId:string)=>{
+  const report=await queries.getScan(scanId);
+  if(!report||!await queries.claimScan(scanId))return;
+  const result=await runClaimed(scanId,report.scan.repoUrl);
+  await queries.setStatus(scanId,result.status,result.error);
+ };
 }

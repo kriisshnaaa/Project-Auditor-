@@ -15,7 +15,7 @@
     "./scanners/authz": "./src/scanners/authz.ts"
   },
   "scripts": {
-    "test": "vitest run --maxWorkers=2",
+    "test": "vitest run --maxWorkers=1",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

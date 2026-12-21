@@ -99,3 +99,8 @@ Existing databases must apply the following migration once after 0005 (back up f
 ```sh
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared/migrations/0006_rate_limits.sql
 ```
+
+## Repository scan execution deadline
+The queue worker now claims a repository job and runs the trusted scan coordinator in a separate POSIX process group. The supervising worker enforces a 290-second execution limit (below the queue's 300-second expiry), terminates the group on timeout or shutdown, removes the job-owned temporary directory, then persists the terminal outcome. Existing partial findings remain stored. The coordinator receives only selected service configuration; scanner binaries and trusted parsing helpers have separate scrubbed environments. Semgrep is kept in the supervisor's process group and a fatal tool timeout/output limit terminates that scan group. Linux/container or WSL is required for the supervised worker; native Windows execution fails closed.
+
+The process-group deadline is not a full security sandbox: it does not prevent a compromised tool from creating a new session, does not guarantee cleanup if the supervising worker itself is killed, and cannot guarantee a terminal database update during a database outage. The hosted integration suite exercises the deadline against native PostgreSQL and runs harmless fixture subprocess/credential tests inside a read-only, network-disabled, non-root container. Production network enforcement and worker crash recovery remain required. No site scanner jobs are activated.

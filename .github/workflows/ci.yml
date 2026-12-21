@@ -66,6 +66,18 @@ jobs:
         run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor -c '\dt'
       - name: Test native PostgreSQL and pg-boss
         run: pnpm --filter @auditor/shared test native-postgres
+      - name: Verify supervised worker deadline against native PostgreSQL
+        run: pnpm --filter @auditor/worker test supervisor
       - name: Remove disposable containers and volumes
         if: always()
         run: docker compose down -v --remove-orphans
+      - name: Exercise scan supervisor and scrubbed tools in offline non-root container
+        shell: bash
+        run: |
+          docker run --rm --init --network none --read-only \
+            --tmpfs /tmp:rw,nosuid,nodev,size=268435456 --cap-drop ALL \
+            --security-opt=no-new-privileges --pids-limit 128 --memory 1g --cpus 2 \
+            --user 1000:1000 --env HOME=/tmp --env TMPDIR=/tmp \
+            --volume "$GITHUB_WORKSPACE:/repo:ro" --workdir /repo \
+            node:24-bookworm-slim node node_modules/vitest/vitest.mjs run \
+            --no-cache --maxWorkers=1 worker/src/supervisor.test.ts shared/src/scanners/env.test.ts
