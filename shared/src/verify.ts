@@ -46,7 +46,7 @@ export async function readProofResponse(res:IncomingMessage):Promise<string>{
  if(!res.complete)throw new Error('Incomplete proof response');
  return Buffer.concat(chunks).toString('utf8');
 }
-function requestProof(domain:string,address:string):Promise<string>{
+export function requestProof(domain:string,address:string):Promise<string>{
  return new Promise((resolve,reject)=>{
   const req=request(proofRequestOptions(domain,address),res=>{
    readProofResponse(res).then(resolve,()=>{req.destroy();reject(new Error('Proof unavailable'));});
@@ -57,16 +57,17 @@ function requestProof(domain:string,address:string):Promise<string>{
   req.end();
  });
 }
-type Resolver=(domain:string)=>Promise<{address:string;family:number}[]>;
+export type Resolver=(domain:string)=>Promise<{address:string;family:number}[]>;
 type ProofFetch=(domain:string)=>Promise<string>;
-export function makeProofFetcher(resolve:Resolver=domain=>lookup(domain,{all:true}),fetchPinned=requestProof):ProofFetch{
- return async domain=>{
+export async function resolvePublicAddress(domain:string,resolve:Resolver=domain=>lookup(domain,{all:true})):Promise<string>{
   if(normalizeDomain(domain)!==domain)throw new Error('Invalid domain');
   let timer:ReturnType<typeof setTimeout>|undefined;
   const addresses=await Promise.race([resolve(domain),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('DNS lookup timed out')),TIMEOUT);})]).finally(()=>clearTimeout(timer));
   if(!addresses.length||addresses.length>32||addresses.some(({address,family})=>isIP(address)!==family||!publicAddress(address)))throw new Error('Unsafe DNS result');
-  return fetchPinned(domain,addresses[0]!.address);
- };
+  return addresses[0]!.address;
+}
+export function makeProofFetcher(resolve?:Resolver,fetchPinned=requestProof):ProofFetch{
+ return async domain=>fetchPinned(domain,await resolvePublicAddress(domain,resolve));
 }
 const hash=(token:string)=>createHash('sha256').update(token).digest('hex');
 type Store=Pick<ScanQueries,'putDomainVerification'|'getDomainVerification'>;

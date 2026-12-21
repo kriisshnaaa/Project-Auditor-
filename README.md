@@ -61,3 +61,7 @@ Fresh Docker volumes apply `0003_domain_verifications.sql` automatically. Existi
 ```sh
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared/migrations/0003_domain_verifications.sql
 ```
+
+## Passive website scanner (Task 17 internal foundation only)
+
+The internal site scanner requires a fresh matching account/domain proof, uses the same validated HTTPS IP for the proof and all subsequent requests, and makes at most four requests including proof: root GET, then HEAD for two fixed sensitive paths. It pauses at least one second between requests and uses the identifying Project-Auditor User-Agent. It checks root CSP, HSTS, nosniff and cookie flags; cookie names/values and raw headers are not emitted. Candidate file exposure is only a qualified signal from a successful HEAD with a plain-text or octet-stream content type; HTML fallback is ignored and actual file contents are never inspected. No redirects, payloads, fuzzing, or arbitrary paths. Failed checks produce informational coverage findings. This may miss exposures and cannot validate a complete security header policy or application authentication. The scanner is not registered with the repo worker; site submission remains disabled pending authenticated site jobs, report isolation, global abuse controls, network hardening and a real authorized HTTPS test.
