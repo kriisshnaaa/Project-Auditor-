@@ -1,5 +1,7 @@
 name: Verify
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -40,3 +42,30 @@ jobs:
         run: |
           "$SEMGREP_PATH" --test --config rules rules/tests
           pnpm eval:gate
+  native-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start disposable PostgreSQL using the project Compose migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "AUDITOR_NATIVE_TEST_DATABASE_URL=postgresql://auditor:$password@127.0.0.1:5433/auditor" >> "$GITHUB_ENV"
+          POSTGRES_PASSWORD="$password" docker compose up -d --wait --wait-timeout 90 db
+      - name: Inspect database schema
+        run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor -c '\dt'
+      - name: Test native PostgreSQL and pg-boss
+        run: pnpm --filter @auditor/shared test native-postgres
+      - name: Remove disposable containers and volumes
+        if: always()
+        run: docker compose down -v --remove-orphans

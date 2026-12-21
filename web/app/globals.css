@@ -34,3 +34,8 @@ a { color:var(--accent); text-underline-offset:3px; }
 .finding-title h3 { font-size:1.05rem; margin:0 0 .6rem; }
 code { overflow-wrap:anywhere; color:#bce6df; }
 .rule-id { font-size:.78rem; margin:.4rem 0; }
+
+.dashboard-nav {display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1rem 0;}
+.scan-history {list-style:none;padding:0;}
+.scan-history li {display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:.8rem 0;border-bottom:1px solid #64748b44;overflow-wrap:anywhere;}
+.scan-history li a {flex:1 1 220px;}

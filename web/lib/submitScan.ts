@@ -2,7 +2,7 @@ import { parseGithubUrl } from '@auditor/shared';
 
 const MAX_BODY_BYTES = 4096;
 
-export async function submitScan(request: Request, createScan: (url: string) => Promise<string>) {
+export async function submitScan(request: Request, createScan: (url: string) => Promise<string>, reserve?:()=>Promise<boolean>) {
   const reader = request.body?.getReader();
   if (!reader) return Response.json({ error: 'JSON body required' }, { status: 400 });
   let body: unknown;
@@ -35,6 +35,7 @@ export async function submitScan(request: Request, createScan: (url: string) => 
   const repo = parseGithubUrl(body.repoUrl);
   if (!repo) return Response.json({ error: 'Use https://github.com/owner/repo for a public repository' }, { status: 400 });
   try {
+    if(reserve&&!await reserve())return Response.json({error:'Scan limit reached. Try again later.'},{status:429,headers:{'retry-after':'3600','cache-control':'no-store'}});
     const id = await createScan(`https://github.com/${repo.owner}/${repo.repo}`);
     return Response.json({ id }, { status: 201 });
   } catch {

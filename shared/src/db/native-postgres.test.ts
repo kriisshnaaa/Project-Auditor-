@@ -1,0 +1,74 @@
+import {afterAll,beforeAll,describe,expect,test} from 'vitest';
+import {randomUUID} from 'node:crypto';
+import {openDatabase} from './client';
+import {openQueue,enqueueScan,SCAN_QUEUE,type ScanJob} from '../queue';
+import {Pool} from 'pg';
+
+const connection=process.env.AUDITOR_NATIVE_TEST_DATABASE_URL;
+describe.skipIf(!connection)('disposable Compose PostgreSQL integration',()=>{
+ let first:ReturnType<typeof openDatabase>,second:ReturnType<typeof openDatabase>;
+ let pool:Pool;
+ beforeAll(async()=>{
+  // This test writes rows. Point only at a freshly initialized disposable Compose database.
+  pool=new Pool({connectionString:connection,connectionTimeoutMillis:5000});
+  const {rows}=await pool.query("SELECT (SELECT count(*) FROM scans) + (SELECT count(*) FROM llm_usage) + (SELECT count(*) FROM scan_rate_limits) AS count");
+  if(rows[0]?.count!=='0')throw new Error('Native integration requires an empty disposable database');
+  first=openDatabase(connection!);second=openDatabase(connection!);
+ },30000);
+ afterAll(async()=>{await Promise.all([first?.close(),second?.close(),pool?.end()]);});
+ test('real multi-pool token reservations enforce scan and daily cap',async()=>{
+  const a=first.queries,b=second.queries;
+  const requests=await Promise.all(Array.from({length:12},(_,i)=>(i%2?a:b).reserveLlmTokens('native-a',10,20,30)));
+  expect(requests.filter(Boolean)).toHaveLength(2);
+  expect(await a.reserveLlmTokens('native-b',10,20,30)).toBe(true);
+  expect(await b.reserveLlmTokens('native-c',1,20,30)).toBe(false);
+ });
+ test('real native account boundaries, OAuth replay and session revocation',async()=>{
+  const a=first.queries,b=second.queries;
+  const scan=await a.createScan('https://github.com/example/demo',{accountId:'github:123'});
+  expect(await b.getVisibleScan(scan,'github:456')).toBeNull();
+  expect(await b.getVisibleScan(scan,'github:123')).toMatchObject({scan:{id:scan}});
+  const state='a'.repeat(64),verifier='b'.repeat(64),session='c'.repeat(64);
+  await a.saveOAuthFlow(state,verifier);
+  expect((await Promise.all([a.consumeOAuthFlow(state,verifier),b.consumeOAuthFlow(state,verifier)])).filter(Boolean)).toHaveLength(1);
+  await a.saveSession(session,{accountId:'github:123',name:'Example'});
+  expect(await b.getSession(session)).toEqual({accountId:'github:123',name:'Example'});
+  await b.revokeSession(session);
+  expect(await a.getSession(session)).toBeUndefined();
+  await a.putDomainVerification('github:123','example.com','d'.repeat(64));
+  expect(await b.getDomainVerification('github:456','example.com')).toBeUndefined();
+  expect(await b.getDomainVerification('github:123','example.com')).toMatchObject({tokenHash:'d'.repeat(64)});
+ });
+ test('native scan quotas are shared across pools and concurrent attempts',async()=>{
+  const requests=await Promise.all(Array.from({length:12},(_,i)=>(i%2?first:second).queries.consumeScanQuota('anon:native')));
+  expect(requests.filter(Boolean)).toHaveLength(5);
+  expect(await second.queries.consumeScanQuota('anon:native')).toBe(false);
+ });
+ test('transactional queue submission and native worker claim round trip',async()=>{
+  const producer=await openQueue(connection!,'producer');
+  try{
+   const worker=await openQueue(connection!,'worker');
+   try{
+    const id=await first.createQueuedScan('https://github.com/example/demo',(id,tx)=>enqueueScan(producer,id,tx),'github:123');
+    let settled:()=>void=()=>{},reject:(error:unknown)=>void=()=>{};
+    const processed=new Promise<void>((resolve,rejectPromise)=>{settled=resolve;reject=rejectPromise;});
+    const timer=setTimeout(()=>reject(new Error('Queue test timed out')),12000);
+    try{
+     await worker.work<ScanJob>(SCAN_QUEUE,{pollingIntervalSeconds:1},async jobs=>{
+      try{
+       for(const job of jobs){
+        expect(job.data.scanId).toBe(id);
+        expect(await second.queries.claimScan(id)).toBe(true);
+        await second.queries.addFindings(id,[{id:randomUUID(),scanId:id,scanner:'fixture',ruleId:'fixture',severity:'info',title:'Synthetic finding',confidence:1}]);
+        await second.queries.setStatus(id,'done');
+       }
+       settled();
+      }catch(error){reject(error);throw error;}
+     });
+     await processed;
+     expect(await first.queries.getVisibleScan(id,'github:123')).toMatchObject({scan:{status:'done'},findings:[{title:'Synthetic finding'}]});
+    }finally{clearTimeout(timer);}
+   }finally{await worker.stop();}
+  }finally{await producer.stop();}
+ },30000);
+});

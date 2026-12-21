@@ -18,3 +18,6 @@
 
 ## Tasks 13 and 14 synchronized — 2026-12-20
 - User authorized publishing verified commits to main. Remote commits 9adee71 (T13 foundation), bb62942 (T13 integration), 498932c0d39437e7098b2e7be6a2b86a47418cbd (T14 budget/cache); HEAD tree 581eb77d3c3df21403c9a60689d730830f5973cb equals tested local tree. Hosted Verify run 50617003993 passed. Gitleaks on the three new commits reported zero leaks. Original local history preserved at archive/t14-local. T15 remains local.
+
+## Task 17 checkpoint synchronized — 2026-12-21
+- User explicitly authorized publication to main. Four commits published in order: 0e11e44 (passive scanner), 6be3a28 (DAST report foundation), 3a2a5e3 (crawler), b2197f8191c7e09eac72891dd8532d18449e05fb (loopback lab preparation). Each remote tree matched its corresponding local commit exactly. Latest tree 53bc68923f5590f299a995a3200a18266ca4716c; remote main verified at b2197f8. Hosted Verify run 50798823156 completed successfully. Targeted credential-pattern checks passed; no local full Gitleaks CLI available. Original local checkpoint 668a6d5 preserved at archive/t17-local; mapping in git config and git notes. Actual live ZAP execution remains pending. New T18 work is local only.

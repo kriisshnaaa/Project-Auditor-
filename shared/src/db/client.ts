@@ -11,11 +11,11 @@ export function openDatabase(connectionString: string) {
   const pool = new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000 });
   return {
     queries: createQueries(drizzle(pool)),
-    async createQueuedScan(repoUrl: string, enqueue: (id: string, tx: IDatabase) => Promise<void>) {
+    async createQueuedScan(repoUrl: string, enqueue: (id: string, tx: IDatabase) => Promise<void>, accountId?:string) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        const id = await createQueries(drizzle(client)).createScan(repoUrl);
+        const id = await createQueries(drizzle(client)).createScan(repoUrl,{accountId});
         await enqueue(id, { executeSql: (text, values) => client.query(text, values) });
         await client.query('COMMIT');
         return id;

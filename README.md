@@ -52,8 +52,8 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared
 
 Both caps must be reserved atomically in PostgreSQL before each uncached request: `AUDITOR_AI_SCAN_TOKEN_CAP` (maximum 12000) and `AUDITOR_AI_DAILY_TOKEN_CAP` (maximum 50000, UTC day). Set either to 0 to prevent new requests. Repeated trusted prompts use a SHA-256-keyed structured response cache; failed or invalid responses are not cached. Reservations conservatively estimate input and reserve max completion tokens; attempts are never refunded. These are local token reservation ceilings, not a guaranteed provider invoice cap or exact provider usage. Missing tables, unavailable budget store, exhausted caps or API failure fall back to static guidance. Hosted AI inference and multi-connection native database testing remain pending.
 
-## Domain ownership foundation (Task 16; disabled until account authentication)
-The internal verification service issues a random 256-bit token for an exact DNS hostname and trusted account ID. Host the token at `https://<domain>/.well-known/auditor-verify.txt`; its SHA-256 hash is stored for 24 hours using database time. A check always fetches the current proof, rejects stale/rotated challenges and does not authorize another account or subdomain. No proof body is persisted. The public verification routes currently return 401 and site scan submissions return 403; Task 18 must supply authenticated account identity before activation, plus CSRF/rate and egress hardening before public launch.
+## Domain ownership foundation (Task 16)
+The internal verification service issues a random 256-bit token for an exact DNS hostname and trusted account ID. Host the token at `https://<domain>/.well-known/auditor-verify.txt`; its SHA-256 hash is stored for 24 hours using database time. A check always fetches the current proof, rejects stale/rotated challenges and does not authorize another account or subdomain. No proof body is persisted. Verification routes now require a trusted GitHub session and same-origin mutation; unauthenticated requests return 401. Site scan submissions remain disabled (403). Rate and egress hardening and a real owned-domain proof test are still required before public launch.
 
 The proof client permits only public DNS names, checks every resolved A/AAAA result, connects directly to a validated IP while preserving the hostname for TLS and the Host header, uses GET on HTTPS/443, refuses redirects, and caps DNS and request time, response headers and body. It never scans arbitrary URLs or follows user-supplied redirects. Network-level egress isolation remains a deployment requirement. Do not use third-party domains for verification testing without ownership/authorization.
 
@@ -74,3 +74,28 @@ The crawler requires a matching fresh domain proof and a trusted, explicitly app
 
 ### DAST benchmark preparation (development only)
 `fixtures/dast-lab/` contains a disposable loopback-only test fixture, deliberately paired vulnerable/corrected SQL and output-encoding endpoints, and an OWASP ZAP Automation Framework lab plan. The fixture uses only synthetic read-only in-memory SQLite data and is never deployed with web or worker. The plan has a fixed loopback origin and four fixed seed requests, with only the SQL injection and reflected-XSS rules enabled. The lab report scorer expects both planted signals and no false positives on corrected routes; it rejects malformed or out-of-lab results. Plan configuration comes from the official ZAP Automation Framework documentation. It has not been executed with ZAP in this workspace (runtime unavailable). Actual engine execution requires an isolated disposable network and hard request/time bounds; plan settings alone are not an egress or resource boundary. No public active scanning endpoint is enabled.
+
+## Task 18: GitHub sign-in and scan ownership
+Migration `0004_scan_ownership.sql` adds the scan kind and account owner while preserving existing repository reports as unowned. Site rows require an owner and cannot be claimed by the existing repository worker. Owner-scoped storage queries return private reports only to the matching trusted account and provide bounded scan history; public report routes allow unowned repository reports (legacy anonymous link behavior) and the matching signed-in owner’s reports. Internal account identifiers do not appear in report DTOs. GitHub OAuth, trusted sessions and dashboard are implemented. Active website jobs are still disabled pending isolation and scope-grant enforcement. Never take account identity from request-supplied headers or JSON.
+Fresh Docker volumes apply migration 0004 automatically. Back up existing databases and apply it once before starting the updated application:
+```sh
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared/migrations/0004_scan_ownership.sql
+```
+
+Fresh volumes also apply migration 0005. For existing databases, apply after 0004:
+
+```sh
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared/migrations/0005_auth.sql
+```
+
+Register a GitHub OAuth app with callback `<AUDITOR_APP_ORIGIN>/api/auth/github/callback`. Configure the server-only `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and canonical `AUDITOR_APP_ORIGIN` in your ignored environment. Production requires HTTPS; local development can use `http://localhost:3000`. The OAuth flow uses browser-bound single-use state, PKCE, and a seven-day opaque session with server-side revocation. No GitHub access token is stored and no repository access scope is requested. Signed-in repository submissions are private; legacy anonymous reports remain accessible by link. Real sign-in and second-account isolation still require an OAuth app and native PostgreSQL. Do not publish the service before T19 deployment safeguards pass.
+
+## Native PostgreSQL CI and repository submission quotas
+The `native-db` GitHub Actions job starts a fresh disposable Compose database, applies all numbered migrations, inspects tables, executes multi-pool token budget, session, ownership, quota and transactional queue tests, then removes its temporary volume. For local reproduction use a **fresh disposable** Compose database and explicitly set `AUDITOR_NATIVE_TEST_DATABASE_URL` before running `pnpm --filter @auditor/shared test native-postgres`. Never point that test at production data.
+
+Repository submissions now reserve an hourly quota in PostgreSQL before creating a queue job: 5 anonymous, 10 per signed-in account, and 60 total across all principals. A denied principal reservation rolls back the global reservation. Windows start on the first accepted attempt; a database failure refuses the submission. Failed enqueue attempts still consume quota. Anonymous requests share one bucket by default, so arbitrary forwarded HTTP headers cannot bypass the limit. An isolated, non-bypassable reverse proxy that strips and overwrites `x-auditor-client-ip` may explicitly enable `AUDITOR_TRUST_PROXY_IP=1`; otherwise leave it disabled. Production proxy enforcement, other endpoint limits, worker confinement and the overall scan deadline are not yet implemented.
+
+Existing databases must apply the following migration once after 0005 (back up first):
+```sh
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared/migrations/0006_rate_limits.sql
+```

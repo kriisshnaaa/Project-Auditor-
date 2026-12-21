@@ -445,8 +445,8 @@ A repo scan and a verified-site scan each produce a report. An unverified site s
 - [ ] Site-scan reports are visible only to their owner (others get 404)
 
 **Verification:**
-- [ ] `pnpm --filter @auditor/web test auth` — authorization tests pass
-- [ ] Typecheck/lint passes
+- [x] `pnpm --filter @auditor/web test auth` — authorization tests pass
+- [x] Typecheck/lint passes
 - [ ] Manual check: sign in, scan, and confirm a second account cannot open the report
 
 **Interfaces:**

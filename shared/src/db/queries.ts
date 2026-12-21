@@ -1,7 +1,7 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, or, isNull, desc, type SQL } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { scans, findings, llmUsage, llmCache, domainVerifications } from './schema.ts';
-import type { Finding, ScanReport, ScanStatus } from '../types.ts';
+import { scans, findings, llmUsage, llmCache, domainVerifications, oauthFlows, authSessions, scanRateLimits } from './schema.ts';
+import type { Finding, Scan, ScanReport, ScanStatus } from '../types.ts';
 
 function toFinding(row: typeof findings.$inferSelect): Finding {
   const { file, line, evidence, explanation, fix, ...required } = row;
@@ -15,8 +15,59 @@ function toFinding(row: typeof findings.$inferSelect): Finding {
   };
 }
 
+// Stable public report contract: account identifiers and internal job metadata never leave the query boundary.
+const scanColumns={id:scans.id,repoUrl:scans.repoUrl,status:scans.status,error:scans.error,createdAt:scans.createdAt,updatedAt:scans.updatedAt};
+const validAccount=(accountId:string)=>typeof accountId==='string'&&accountId.length>0&&accountId.length<=128&&!/\s/.test(accountId);
+
 export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
+  async function readReport(predicate:SQL):Promise<ScanReport|null>{
+    return db.transaction(async tx=>{
+      const [scan]=await tx.select(scanColumns).from(scans).where(predicate);
+      if(!scan)return null;
+      const rows=await tx.select().from(findings).where(eq(findings.scanId,scan.id));
+      return {scan,findings:rows.map(toFinding)};
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
+  }
   return {
+    async consumeScanQuota(principal:string):Promise<boolean>{
+      if(!/^(?:anon|account):[^\s]{1,160}$/.test(principal))return false;
+      const exhausted=new Error('Scan quota exhausted');
+      const expired=sql`${scanRateLimits.expiresAt} <= CURRENT_TIMESTAMP`;
+      try{
+        return await db.transaction(async tx=>{
+          const expiresAt=sql`CURRENT_TIMESTAMP + interval '1 hour'`;
+          // Global first: all writers lock the same row in the same order.
+          for(const {scope,cap} of [{scope:'global',cap:60},{scope:principal,cap:principal.startsWith('anon:')?5:10}]){
+            const [row]=await tx.insert(scanRateLimits).values({scope,attempts:1,expiresAt}).onConflictDoUpdate({
+              target:scanRateLimits.scope,
+              set:{attempts:sql`CASE WHEN ${expired} THEN 1 ELSE ${scanRateLimits.attempts}+1 END`,expiresAt:sql`CASE WHEN ${expired} THEN ${expiresAt} ELSE ${scanRateLimits.expiresAt} END`},
+              setWhere:sql`${expired} OR ${scanRateLimits.attempts} < ${cap}`
+            }).returning({scope:scanRateLimits.scope});
+            if(!row)throw exhausted;
+          }
+          await tx.delete(scanRateLimits).where(expired);
+          return true;
+        });
+      }catch(error){if(error===exhausted)return false;throw error;}
+    },
+    async saveOAuthFlow(stateHash:string,verifierHash:string){
+      await db.delete(oauthFlows).where(sql`${oauthFlows.expiresAt} <= CURRENT_TIMESTAMP`);
+      await db.insert(oauthFlows).values({stateHash,verifierHash,expiresAt:sql`CURRENT_TIMESTAMP + interval '10 minutes'`});
+    },
+    async consumeOAuthFlow(stateHash:string,verifierHash:string){
+      const [row]=await db.delete(oauthFlows).where(and(eq(oauthFlows.stateHash,stateHash),eq(oauthFlows.verifierHash,verifierHash),sql`${oauthFlows.expiresAt} > CURRENT_TIMESTAMP`)).returning({stateHash:oauthFlows.stateHash});
+      return Boolean(row);
+    },
+    async saveSession(tokenHash:string,user:{accountId:string;name:string}){
+      await db.delete(authSessions).where(sql`${authSessions.expiresAt} <= CURRENT_TIMESTAMP`);
+      await db.insert(authSessions).values({tokenHash,...user,expiresAt:sql`CURRENT_TIMESTAMP + interval '7 days'`});
+    },
+    async getSession(tokenHash:string){
+      const [row]=await db.select({accountId:authSessions.accountId,name:authSessions.name}).from(authSessions)
+        .where(and(eq(authSessions.tokenHash,tokenHash),sql`${authSessions.expiresAt} > CURRENT_TIMESTAMP`));
+      return row;
+    },
+    async revokeSession(tokenHash:string){await db.delete(authSessions).where(eq(authSessions.tokenHash,tokenHash));},
     async putDomainVerification(accountId:string,domain:string,tokenHash:string){
       const expiresAt=sql`CURRENT_TIMESTAMP + interval '24 hours'`;
       const [row]=await db.insert(domainVerifications).values({accountId,domain,tokenHash,expiresAt})
@@ -55,22 +106,28 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
     async putLlmCached(key:string,response:unknown):Promise<void>{
       await db.insert(llmCache).values({cacheKey:key,response}).onConflictDoUpdate({target:llmCache.cacheKey,set:{response}});
     },
-    async createScan(repoUrl: string): Promise<string> {
-      const [scan] = await db.insert(scans).values({ repoUrl }).returning({ id: scans.id });
+    async createScan(repoUrl: string, options:{kind?:'repo'|'site';accountId?:string}={}): Promise<string> {
+      const [scan] = await db.insert(scans).values({ repoUrl,kind:options.kind??'repo',accountId:options.accountId??null }).returning({ id: scans.id });
       if (!scan) throw new Error('Scan insert returned no row');
       return scan.id;
     },
+    // Internal worker only; never use for a client-facing report.
     async getScan(id: string): Promise<ScanReport | null> {
-      return db.transaction(async (tx) => {
-        const [scan] = await tx.select().from(scans).where(eq(scans.id, id));
-        if (!scan) return null;
-        const rows = await tx.select().from(findings).where(eq(findings.scanId, id));
-        return { scan, findings: rows.map(toFinding) };
-      }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+      return readReport(eq(scans.id,id));
+    },
+    async getVisibleScan(id:string,accountId?:string):Promise<ScanReport|null>{
+      if(accountId!==undefined&&!validAccount(accountId))return null;
+      const anonymousRepo=and(eq(scans.kind,'repo'),isNull(scans.accountId))!;
+      const visible=accountId===undefined?anonymousRepo:or(anonymousRepo,eq(scans.accountId,accountId))!;
+      return readReport(and(eq(scans.id,id),visible)!);
+    },
+    async listOwnedScans(accountId:string):Promise<Scan[]>{
+      if(!validAccount(accountId))return [];
+      return db.select(scanColumns).from(scans).where(eq(scans.accountId,accountId)).orderBy(desc(scans.createdAt),desc(scans.id)).limit(50);
     },
     async claimScan(id: string): Promise<boolean> {
       const [claimed] = await db.update(scans).set({ status: 'running', error: null, updatedAt: sql`now()` })
-        .where(and(eq(scans.id, id), eq(scans.status, 'queued'))).returning({ id: scans.id });
+        .where(and(eq(scans.id, id), eq(scans.status, 'queued'), eq(scans.kind,'repo'))).returning({ id: scans.id });
       return Boolean(claimed);
     },
     async setStatus(id: string, status: ScanStatus, error?: string): Promise<void> {
