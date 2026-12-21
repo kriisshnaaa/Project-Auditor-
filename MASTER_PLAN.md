@@ -4,13 +4,13 @@ Status: [x] verified, [ ] open. No checkmark without recorded evidence. See docs
 Work sequentially. Never skip an acceptance criterion because a mock test passed; record real-service checks separately.
 
 ## Architecture and operating rules
-- [x] Preserve Claude's 21 tasks, acceptance criteria, dependencies, and non-goals.
+- [x] Preserve Claude's 21 tasks and original acceptance criteria; user approved expanding T17 with authorized DAST.
 - [x] Adopt separate Next.js web, Node worker, and shared TypeScript packages.
 - [x] Define UI boundary: UI primitives + tokens; feature components consume stable DTOs via a client adapter; API handlers delegate to services, never to view components.
 - [x] Documentation and test gate policy: build → unit tests → integration tests → previous-phase regression → manual verification → checkpoint.
 - [x] Freeze API payloads with contract tests before the first report UI.
 - [x] Provider abstraction for optional AI: static explanations by default; live free-plan model compatibility verified with an ephemeral user-authorized credential. Production keys only through local ignored .env or hosting secret storage.
-- [ ] Never execute downloaded repo code, install its dependencies, or expose secrets. Treat repo content and LLM output as untrusted. Live sites require account-bound ownership, public-only network destinations, passive safe requests and hard limits. Harden before public launch.
+- [ ] Never execute downloaded repo code, install its dependencies, or expose secrets. Treat repo content and LLM output as untrusted. Live sites require account-bound ownership, public-only network destinations, safe passive checks by default and hard limits; active DAST requires additional explicit scope and isolated execution. Harden before public launch.
 - [ ] Maintain this checklist, test log, and decision log on every change; mark blocked separately. No invented test results, accuracy, cost, or implementation claims.
 
 ## Phase 1 — working vertical slice
@@ -40,17 +40,18 @@ Work sequentially. Never skip an acceptance criterion because a mock test passed
 ## Phase 4 — ownership-gated live checks
 - [ ] T16 (local core and fail-closed API implemented; authentication activation, actual owned-domain verification, and worker re-check integration pending): account-scoped, expiring domain proof; HTTPS and DNS/IP SSRF guard (including redirects/rebinding); re-check ownership before scanning.
 - [ ] T17 (internal scanner implemented; site job/schema/form and authenticated worker wiring pending): passive response/header/cookie configuration checks and scoped exposure checks without retaining sensitive bodies; hard request cap, identified UA, per-scan pacing; unverified domains rejected.
+- [ ] T17 expansion (within the original 21 tasks, not a new task): integrate URL-based DAST using a pinned ZAP engine; bounded same-origin discovery, SQL injection and reflected XSS policy first, additional rules only after safety review. Explicit active authorization and scan scope; separate opt-in for state-changing tests such as stored XSS. Report SQL injection, XSS, path traversal and other qualified findings; validate/report missing coverage. Test against disposable vulnerable and clean applications, then authorized HTTPS staging. Engine execution blocked until T18/T19 safeguards.
 - [ ] GATE 4: repo and authorized local test site reports; unauthorized requests refused; regression suite green. No publicly accessible site scan until T18/T19 pass.
 
 ## Phase 5 — production readiness
-- [ ] T18: GitHub sign-in, dashboard, owner-only reports, authorization tests (account boundary foundation may be introduced earlier for T16).
-- [ ] T19: global abuse/rate controls, non-root isolated scanner sandbox, network restrictions, scrubbed env, hard deadline and cleanup; security regression.
-- [ ] T20: containers, Docker Compose, secure config and deployment to verified affordable hosting; confirm no paid commitment without approval.
+- [ ] T18: GitHub sign-in, dashboard, owner-only reports, authorization tests (account boundary foundation may be introduced earlier for T16); add account-bound, revocable, expiring grants for approved active scan scope and check them at job submission and execution.
+- [ ] T19: global abuse/rate controls, non-root isolated scanner sandbox, network restrictions, scrubbed env, hard deadline and cleanup; security regression; enforce DAST exact scope and egress at the network boundary, pin DNS, cap requests and duration, prevent side effects by default, fail closed if containment unavailable.
+- [ ] T20: containers, Docker Compose, secure config and deployment to verified affordable hosting; confirm no paid commitment without approval; run pinned ZAP against disposable vulnerable and clean fixtures under T19 controls and an explicitly authorized HTTPS staging target before enabling the advanced mode.
 - [ ] T21: README, architecture diagram, actual eval metrics, limitations, demo. Outreach drafts only; ask before contacting recipients.
 - [ ] GATE 5: end-to-end deployment and security gates; documented real results; no production-readiness claim until all pass.
 
 ## Deferred / not included in v1
-Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, active exploitation and fuzzing, as in Claude's plan. Additional features require explicit requirements, dependency analysis, and tests.
+Private repos, automatic fix PRs, payments, MCP/agent-tool scanning, extra languages, unrestricted active exploitation, indiscriminate fuzzing and testing outside approved scope. Authorized bounded DAST is now in scope, as the user requested. Additional features require explicit requirements, dependency analysis, and tests.
 
 ## Current checkpoint — 2026-12-20
 Phase 2 complete and synchronized. Tasks 13 and 14 published to main 498932c after explicit user approval, tree 581eb77d matches verified local snapshot; hosted CI run 50617003993 passed. Task 15 local scope implemented: route discovery, narrow Express/Next.js/Flask direct-return single-ID signals, budgeted worker classification and parser failure reporting. No source, paths, identifiers or route strings sent to a model; downloaded code is never executed. The six-fixture gate passed with three authz true positives, zero false positives/negatives and zero clean findings using mocked classification. Real provider smoke verification passed for explanation and Express classification using the user-authorized ephemeral credential. Two completions, 587 actual provider-reported tokens (368 input, 219 output including reasoning where reported), 4,273 reserved units in the constrained 5,000-unit test budget; repeated classification served from cache. Account billing not accessible; user reports free tier. Native multi-connection budget verification, manual explanation review and invoice confirmation remain pending. No credential persisted, no ongoing AI enabled, and no full gate or production-readiness claim. New work is local only.
@@ -58,3 +59,5 @@ Phase 2 complete and synchronized. Tasks 13 and 14 published to main 498932c aft
 Task 16 local foundation: migration 0003, account+domain-scoped hash-only expiring challenges, fresh proof check with rotation/expiry recheck, bounded HTTPS/443 fixed-path fetch and DNS/IP pinning. Verification HTTP routes intentionally return 401 until authenticated account wiring, and site-scan submissions return 403; no public live scan or external domain request was made. User approved postponing PostgreSQL/billing verification to Task 20.
 
 Task 17 local foundation: separate account-bound site scanner reuses the proof DNS/IP guard, pins one address for proof and scan, uses at most four requests including proof and pauses at least one second between each. No body inspection for site checks or raw header values persisted. Site job schema, worker integration, UI, global rate limiting and real authorized HTTPS testing remain pending; site submissions stay disabled.
+
+Task 17 DAST expansion approved: retain the 21-task sequence and historical source plan. Internal traditional JSON report normalization for selected ZAP alert categories with scope validation, size limits, deduplication and redaction. Runtime execution, discovery, authorization grant, hard egress controls, vulnerable/clean fixture evaluation and live staging remain unimplemented.

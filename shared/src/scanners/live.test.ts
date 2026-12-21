@@ -37,7 +37,7 @@ test('controlled HTTP fixture: pinned, paced, bounded, no redirects or sensitive
  const server=createServer((req,res)=>{
   hits.push({method:req.method,path:req.url,time:Date.now()});
   if(req.url==='/.well-known/auditor-verify.txt'){res.end(token);}
-  else if(req.url==='/'){res.writeHead(200,{'set-cookie':['session=private-cookie-value; Path=/','safe=another-private-value; Secure; HttpOnly']});res.end('private-body');}
+  else if(req.url==='/'){res.writeHead(200,{'content-type':'text/html','set-cookie':['session=private-cookie-value; Path=/','safe=another-private-value; Secure; HttpOnly']});res.end('private-body');}
   else if(req.url==='/.env'){res.writeHead(200,{'content-type':'text/plain'});res.end('private-file-body');}
   else if(req.url==='/.git/config'){res.writeHead(302,{location:'/unexpected'});res.end();}
   else res.writeHead(404).end();
@@ -61,14 +61,14 @@ test('controlled HTTP fixture: pinned, paced, bounded, no redirects or sensitive
   expect(hits[1]!.time-hits[0]!.time).toBeGreaterThanOrEqual(1000);
   expect(hits[2]!.time-hits[1]!.time).toBeGreaterThanOrEqual(1000);
   expect(hits[3]!.time-hits[2]!.time).toBeGreaterThanOrEqual(1000);
-  expect(findings.map(f=>f.ruleId)).toEqual(['live.missing-csp','live.missing-hsts','live.missing-xcto','live.cookie-secure','live.cookie-httponly','live.possible-exposure','live.incomplete']);
+  expect(findings.map(f=>f.ruleId)).toEqual(['live.missing-csp','live.missing-hsts','live.missing-xcto','live.missing-frame-protection','live.cookie-secure','live.cookie-httponly','live.possible-exposure','live.incomplete']);
   expect(findings.find(f=>f.ruleId==='live.possible-exposure')?.file).toBe('/.env');
   expect(JSON.stringify(findings)).not.toMatch(/private-|unexpected/);
  }finally{await new Promise<void>(r=>server.close(()=>r()));}
 },10000);
 
 test('HTML fallback not flagged, secured headers clean, failed request visible',async()=>{
- const headers=vi.fn().mockResolvedValueOnce({status:200,headers:{'content-security-policy':"default-src 'self'",'strict-transport-security':'max-age=31536000','x-content-type-options':'nosniff','set-cookie':['x=y; secure; HTTPONLY']}})
+ const headers=vi.fn().mockResolvedValueOnce({status:200,headers:{'content-type':'text/html','content-security-policy':"default-src 'self'; frame-ancestors 'none'",'strict-transport-security':'max-age=31536000','x-content-type-options':'nosniff','set-cookie':['x=y; secure; HTTPONLY']}})
  .mockResolvedValueOnce({status:200,headers:{'content-type':'text/html'}}).mockRejectedValueOnce(Error('private error'));
  const findings=await makeLiveScanner(store(),{resolve:resolve(),proof:async()=>token,headers}).run(ctx);
  expect(findings.map(f=>f.ruleId)).toEqual(['live.incomplete']);
