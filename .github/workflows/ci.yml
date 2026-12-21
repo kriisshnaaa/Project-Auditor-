@@ -75,7 +75,7 @@ jobs:
         shell: bash
         run: |
           docker run --rm --init --network none --read-only \
-            --tmpfs /tmp:rw,nosuid,nodev,size=268435456 --cap-drop ALL \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=268435456 --cap-drop ALL \
             --security-opt=no-new-privileges --pids-limit 128 --memory 1g --cpus 2 \
             --user 1000:1000 --env HOME=/tmp --env TMPDIR=/tmp \
             --volume "$GITHUB_WORKSPACE:/repo:ro" --workdir /repo \
