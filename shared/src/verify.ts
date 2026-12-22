@@ -73,7 +73,19 @@ const hash=(token:string)=>createHash('sha256').update(token).digest('hex');
 type Store=Pick<ScanQueries,'putDomainVerification'|'getDomainVerification'>;
 function accountValid(accountId:string){return typeof accountId==='string'&&accountId.length>0&&accountId.length<=128&&!/\s/.test(accountId);}
 export function makeDomainVerifier(store:Store,fetchProof:ProofFetch=makeProofFetcher()){
+ async function verifiedChallenge(accountId:string,input:string):Promise<string|null>{
+   const domain=normalizeDomain(input);
+   if(!domain||!accountValid(accountId))return null;
+   const challenge=await store.getDomainVerification(accountId,domain);
+   if(!challenge)return null;
+   let proof:string;
+   try{proof=(await fetchProof(domain)).trim();}catch{return null;}
+   if(!/^[a-f0-9]{64}$/.test(proof)||!timingSafeEqual(Buffer.from(hash(proof),'hex'),Buffer.from(challenge.tokenHash,'hex')))return null;
+   const current=await store.getDomainVerification(accountId,domain);
+   return current?.tokenHash===challenge.tokenHash?challenge.tokenHash:null;
+ }
  return {
+  verifiedChallenge,
   async createVerification(accountId:string,input:string){
    const domain=normalizeDomain(input);
    if(!domain||!accountValid(accountId))throw new Error('Invalid verification request');
@@ -82,16 +94,7 @@ export function makeDomainVerifier(store:Store,fetchProof:ProofFetch=makeProofFe
    return {domain,token,expiresAt,url:'https://'+domain+PROOF_PATH};
   },
   async checkVerification(accountId:string,input:string):Promise<boolean>{
-   const domain=normalizeDomain(input);
-   if(!domain||!accountValid(accountId))return false;
-   const challenge=await store.getDomainVerification(accountId,domain);
-   if(!challenge)return false;
-   let proof:string;
-   try{proof=(await fetchProof(domain)).trim();}catch{return false;}
-   if(!/^[a-f0-9]{64}$/.test(proof)||!timingSafeEqual(Buffer.from(hash(proof),'hex'),Buffer.from(challenge.tokenHash,'hex')))return false;
-   // Reject expiry or rotation that happened while fetching the proof.
-   const current=await store.getDomainVerification(accountId,domain);
-   return current?.tokenHash===challenge.tokenHash;
+   return Boolean(await verifiedChallenge(accountId,input));
   }
  };
 }

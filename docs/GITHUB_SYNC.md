@@ -33,3 +33,6 @@
 
 ## Repository crash recovery synchronized — 2026-12-22
 - Verified testing branch commit ebf67513dfbf5407a0a6a9a992e91bd44d6f5449 matches local 5fb809c exactly (tree f902407e38737aec6241250e65af49070d70a615). Both Verify jobs succeeded on run 50986538890 (verify 157406765986, native-db 157406766538). Fast-forwarded main from be7b44a to ebf67513 without force. No deployment.
+
+## Local tool isolation and cleanup synchronized — 2026-12-22
+- Verification commit 68c871fabc4f69dc206e14cbc75187178e857954 matches local 8712fc5 exactly (tree 8a86d44f8c8414df947fc9bc4aa5f774057f75ca). Actions run 50987992666: native-db 157411497252 and verify 157411497751 succeeded. Native job tested 5 PostgreSQL tests, 8 supervisor tests, fail-closed namespace startup on the restricted runner and 9 offline non-root tests (3 skips). Actual namespace creation verified locally, not on restricted hosted runner. Main fast-forwarded from ebf67513 to 68c871f without force. No deployment.

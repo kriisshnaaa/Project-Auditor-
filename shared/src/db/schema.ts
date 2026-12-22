@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, doublePrecision, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, doublePrecision, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const scanStatus = pgEnum('scan_status', ['queued', 'running', 'done', 'failed']);
 export const scanKind = pgEnum('scan_kind', ['repo', 'site']);
@@ -62,3 +62,20 @@ export const scanRateLimits=pgTable('scan_rate_limits',{
  scope:text().primaryKey(),attempts:integer().notNull(),
  expiresAt:timestamp('expires_at',{withTimezone:true,mode:'string'}).notNull(),
 },t=>[check('scan_rate_limits_positive',sql`${t.attempts} > 0`),index('scan_rate_limits_expiry_idx').on(t.expiresAt)]);
+
+export const scopeAuthorizations=pgTable('scope_authorizations',{
+ id:uuid().primaryKey().defaultRandom(),
+ accountId:text('account_id').notNull(),
+ domain:text().notNull(),
+ proofHash:text('proof_hash').notNull(),
+ paths:jsonb().$type<string[]>().notNull(),
+ createdAt:timestamp('created_at',{withTimezone:true,mode:'string'}).notNull().defaultNow(),
+ expiresAt:timestamp('expires_at',{withTimezone:true,mode:'string'}).notNull(),
+ revokedAt:timestamp('revoked_at',{withTimezone:true,mode:'string'}),
+},t=>[
+ foreignKey({columns:[t.accountId,t.domain],foreignColumns:[domainVerifications.accountId,domainVerifications.domain]}).onDelete('cascade'),
+ check('scope_proof_hash_check',sql`${t.proofHash} ~ '^[a-f0-9]{64}$'`),
+ check('scope_paths_check',sql`jsonb_typeof(${t.paths}) = 'array' AND jsonb_array_length(${t.paths}) BETWEEN 1 AND 20`),
+ check('scope_expiry_check',sql`${t.expiresAt} <= ${t.createdAt} + interval '1 hour'`),
+ index('scope_authorizations_owner_idx').on(t.accountId,t.domain),
+]);

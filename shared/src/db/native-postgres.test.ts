@@ -39,6 +39,17 @@ describe.skipIf(!connection)('disposable Compose PostgreSQL integration',()=>{
   expect(await b.getDomainVerification('github:456','example.com')).toBeUndefined();
   expect(await b.getDomainVerification('github:123','example.com')).toMatchObject({tokenHash:'d'.repeat(64)});
  });
+ test('native scope persists across pools and revocation invalidates it',async()=>{
+  const a=first.queries,b=second.queries;
+  const owner='github:321',domain='example.com',hash='e'.repeat(64);
+  await a.putDomainVerification(owner,domain,hash);
+  const grant=await a.createScopeAuthorization(owner,domain,['/docs'],hash);
+  expect(grant).toMatchObject({domain,paths:['/docs']});
+  expect(await b.getScopeAuthorization('github:456',grant!.id)).toBeNull();
+  expect(await b.getScopeAuthorization(owner,grant!.id)).toMatchObject({domain,paths:['/docs']});
+  expect(await b.revokeScopeAuthorization(owner,grant!.id)).toBe(true);
+  expect(await a.getScopeAuthorization(owner,grant!.id)).toBeNull();
+ });
  test('native scan quotas are shared across pools and concurrent attempts',async()=>{
   const requests=await Promise.all(Array.from({length:12},(_,i)=>(i%2?first:second).queries.consumeScanQuota('anon:native')));
   expect(requests.filter(Boolean)).toHaveLength(5);

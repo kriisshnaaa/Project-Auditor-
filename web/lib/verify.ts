@@ -1,5 +1,5 @@
 import {normalizeDomain,type makeDomainVerifier} from '@auditor/shared/verify';
-type Verifier=ReturnType<typeof makeDomainVerifier>;
+type Verifier=Pick<ReturnType<typeof makeDomainVerifier>,'createVerification'|'checkVerification'>;
 const json=(body:unknown,status:number)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
 
 /** accountId must come from a verified server-side session, never request inputs. */

@@ -1,6 +1,8 @@
 import { and, eq, sql, or, isNull, desc, asc, type SQL } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { scans, findings, llmUsage, llmCache, domainVerifications, oauthFlows, authSessions, scanRateLimits } from './schema.ts';
+import { scans, findings, llmUsage, llmCache, domainVerifications, oauthFlows, authSessions, scanRateLimits, scopeAuthorizations } from './schema.ts';
+import {approvedScopePaths,scopeId} from '../scopePolicy.ts';
+import {normalizeDomain} from '../verify.ts';
 import type { Finding, Scan, ScanReport, ScanStatus } from '../types.ts';
 
 function toFinding(row: typeof findings.$inferSelect): Finding {
@@ -93,6 +95,30 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
       const [row]=await db.select({tokenHash:domainVerifications.tokenHash,expiresAt:domainVerifications.expiresAt}).from(domainVerifications)
         .where(and(eq(domainVerifications.accountId,accountId),eq(domainVerifications.domain,domain),sql`${domainVerifications.expiresAt} > CURRENT_TIMESTAMP`));
       return row;
+    },
+    async createScopeAuthorization(accountId:string,domain:string,paths:string[],proofHash:string){
+      if(!validAccount(accountId)||normalizeDomain(domain)!==domain||!approvedScopePaths(paths)||! /^[a-f0-9]{64}$/.test(proofHash))return null;
+      return db.transaction(async tx=>{
+        const [proof]=await tx.select({expiresAt:domainVerifications.expiresAt}).from(domainVerifications)
+          .where(and(eq(domainVerifications.accountId,accountId),eq(domainVerifications.domain,domain),eq(domainVerifications.tokenHash,proofHash),sql`${domainVerifications.expiresAt}>CURRENT_TIMESTAMP`)).for('update');
+        if(!proof)return null;
+        const [grant]=await tx.insert(scopeAuthorizations).values({accountId,domain,paths,proofHash,expiresAt:sql`least(${proof.expiresAt}::timestamptz,CURRENT_TIMESTAMP+interval '1 hour')`})
+          .returning({id:scopeAuthorizations.id,domain:scopeAuthorizations.domain,paths:scopeAuthorizations.paths,expiresAt:scopeAuthorizations.expiresAt});
+        return grant??null;
+      });
+    },
+    async getScopeAuthorization(accountId:string,id:string){
+      if(!validAccount(accountId)||!scopeId(id))return null;
+      const [grant]=await db.select({domain:scopeAuthorizations.domain,paths:scopeAuthorizations.paths,proofHash:scopeAuthorizations.proofHash}).from(scopeAuthorizations)
+        .innerJoin(domainVerifications,and(eq(scopeAuthorizations.accountId,domainVerifications.accountId),eq(scopeAuthorizations.domain,domainVerifications.domain),eq(scopeAuthorizations.proofHash,domainVerifications.tokenHash)))
+        .where(and(eq(scopeAuthorizations.id,id),eq(scopeAuthorizations.accountId,accountId),isNull(scopeAuthorizations.revokedAt),sql`${scopeAuthorizations.expiresAt}>CURRENT_TIMESTAMP AND ${domainVerifications.expiresAt}>CURRENT_TIMESTAMP`));
+      return grant??null;
+    },
+    async revokeScopeAuthorization(accountId:string,id:string):Promise<boolean>{
+      if(!validAccount(accountId)||!scopeId(id))return false;
+      const [row]=await db.update(scopeAuthorizations).set({revokedAt:sql`now()`})
+        .where(and(eq(scopeAuthorizations.id,id),eq(scopeAuthorizations.accountId,accountId),isNull(scopeAuthorizations.revokedAt))).returning({id:scopeAuthorizations.id});
+      return Boolean(row);
     },
     async reserveLlmTokens(scanId:string,tokens:number,scanCap:number,dailyCap:number):Promise<boolean>{
       if(![tokens,scanCap,dailyCap].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1_000_000_000)||!tokens||tokens>scanCap||tokens>dailyCap)return false;

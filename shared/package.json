@@ -8,6 +8,7 @@
     "./queue": "./src/queue.ts",
     "./llm": "./src/llm/index.ts",
     "./verify": "./src/verify.ts",
+    "./scope": "./src/scope.ts",
     "./scanners/secrets": "./src/scanners/secrets.ts",
     "./scanners/deps": "./src/scanners/deps.ts",
     "./scanners/phantomPackages": "./src/scanners/phantomPackages.ts",

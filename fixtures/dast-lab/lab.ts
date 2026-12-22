@@ -11,7 +11,9 @@ const escapeHtml=(text:string)=>text.replaceAll('&','&amp;').replaceAll('<','&lt
 export async function startDastLab(port=17888){
  const db=new DatabaseSync(':memory:');
  db.exec("CREATE TABLE items (name TEXT NOT NULL); INSERT INTO items VALUES ('apple'),('pear'); PRAGMA query_only=ON;");
+ let requests=0;
  const server=createServer({maxHeaderSize:8192},(req,res)=>{
+  if(++requests>1500){res.writeHead(429).end();return;}
   res.setHeader('content-type','text/html; charset=utf-8');
   if(req.method!=='GET'){res.writeHead(405).end();return;}
   let url:URL;

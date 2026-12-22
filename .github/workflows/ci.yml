@@ -90,3 +90,13 @@ jobs:
             --volume "$GITHUB_WORKSPACE:/repo:ro" --workdir /repo \
             node:24-bookworm-slim node node_modules/vitest/vitest.mjs run \
             --no-cache --maxWorkers=1 worker/src/supervisor.test.ts worker/src/workspace.test.ts shared/src/scanners/env.test.ts
+  dast-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run fixed disposable ZAP lab with no external network
+        run: bash scripts/run-dast-lab.sh
