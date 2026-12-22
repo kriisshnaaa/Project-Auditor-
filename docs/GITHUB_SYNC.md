@@ -42,3 +42,6 @@
 
 ## Production web container synchronized — 2026-12-22
 - Remote d16dd367112be02a0a9ef61b8ec3a40b75af9308 matches local 195e4b8 tree 60e25f84a27df8b80c661440b954808146c6f953. All four jobs on run 50995860960 passed, including real web image and authenticated queue/report HTTP integration with native PostgreSQL. Main fast-forwarded from 31c39eba without force. No public deployment.
+
+## Hosted migration checkpoint — 2026-12-22
+- Remote 6ef4f090d3f7594b20220e4e3c5bb955044b25ef matches local 20a5617 tree f6a557398cd195e2f703e3c595e3e6729564c87c. All four jobs on run 50997687722 succeeded. Main fast-forwarded from d16dd367 without force. No deployment.

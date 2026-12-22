@@ -11,3 +11,12 @@ test('web renders repository scan form using shared app name', () => {
 test('form cannot submit before hydration', () => {
   expect(renderToStaticMarkup(createElement(Home))).toMatch(/<button[^>]*disabled/);
 });
+
+test('website target leads to authorization rather than a pretend scan', () => {
+  const html=renderToStaticMarkup(createElement(Home));
+  expect(html).toContain('href="/dashboard#website-scope"');
+  expect(html).toContain('Manage website access');
+  expect(html).toContain('href="/sample-report"');
+  expect(html).toContain('ILLUSTRATION');
+  expect(html).not.toContain('Active website scanning is not enabled');
+});

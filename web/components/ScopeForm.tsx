@@ -21,33 +21,33 @@ export function ScopeForm(){
  function createProof(event:FormEvent){event.preventDefault();void action(async()=>{
   const data=await api('/api/verify','POST',{domain});setChallenge(data);setGrant(null);setMessage('Publish the token at the exact proof URL.');
  });}
- return <section>
-  <h2>Website test authorization</h2>
-  <p>Record written permission and verify control of the exact hostname. This prepares an authorization record; it does not start a scan.</p>
-  <form onSubmit={createProof}>
+ return <section className="panel workspace-panel scope-panel" id="website-scope">
+  <p className="eyebrow">AUTHORIZED TARGETS</p><h2>Website authorization</h2>
+  <p>Verify domain control and record written permission for approved paths. This creates an authorization record, not a scan.</p>
+  <form className="scope-form" onSubmit={createProof}>
    <label htmlFor="scope-domain">Public hostname</label>
-   <input id="scope-domain" value={domain} placeholder="staging.example.com" required disabled={busy} onChange={e=>{setDomain(e.target.value);setChallenge(null);}}/>
-   <button disabled={busy} type="submit">Create ownership challenge</button>
+   <div className="input-row"><input id="scope-domain" value={domain} placeholder="staging.example.com" required disabled={busy} onChange={e=>{setDomain(e.target.value);setChallenge(null);}}/>
+   <button disabled={busy} type="submit">Create ownership challenge</button></div>
   </form>
-  {challenge&&<div>
+  {challenge&&<div className="scope-step">
    <p>Ask the website owner to publish this token as plain text:</p>
-   <p><code>{challenge.url}</code></p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{challenge.token}</pre>
+   <p><code>{challenge.url}</code></p><pre className="proof-token">{challenge.token}</pre>
    <label htmlFor="scope-paths">Exact approved paths (one per line)</label>
    <textarea id="scope-paths" value={paths} onChange={e=>setPaths(e.target.value)} disabled={busy}/>
-   <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy}/> I have explicit written permission for the listed scope and test window.</label>
+   <label className="checkbox-label"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy}/> I have explicit written permission for the listed scope and test window.</label>
    <button type="button" disabled={busy||!confirmed} onClick={()=>void action(async()=>{
     const data=await api('/api/scope','POST',{domain:challenge.domain,paths:paths.split('\n').map(p=>p.trim()).filter(Boolean),confirmed});
-    setGrant(data.authorization);setRevokeId(data.authorization.id);setMessage('Scope recorded. Active execution is not enabled.');
+    setGrant(data.authorization);setRevokeId(data.authorization.id);setMessage('Authorization recorded.');
    })}>Verify proof and record scope</button>
   </div>}
-  {grant&&<div>
+  {grant&&<div className="scope-step">
    <p>Authorization ID: <code>{grant.id}</code></p><p>Expires: <time dateTime={grant.expiresAt}>{new Date(grant.expiresAt).toLocaleString()}</time></p>
    <p>Approved paths: {grant.paths.join(', ')}</p>
   </div>}
-  <form onSubmit={event=>{event.preventDefault();void action(async()=>{await api('/api/scope','DELETE',{id:revokeId.trim()});setGrant(null);setRevokeId('');setMessage('Authorization revoked.');});}}>
+  <form className="scope-form" onSubmit={event=>{event.preventDefault();void action(async()=>{await api('/api/scope','DELETE',{id:revokeId.trim()});setGrant(null);setRevokeId('');setMessage('Authorization revoked.');});}}>
    <label htmlFor="revoke-scope-id">Revoke by authorization ID</label>
-   <input id="revoke-scope-id" value={revokeId} onChange={event=>setRevokeId(event.target.value)} required disabled={busy}/>
-   <button disabled={busy} type="submit">Revoke</button>
+   <div className="input-row"><input id="revoke-scope-id" value={revokeId} onChange={event=>setRevokeId(event.target.value)} required disabled={busy}/>
+   <button disabled={busy} type="submit">Revoke</button></div>
   </form>
   {message&&<p role="status">{message}</p>}
  </section>;

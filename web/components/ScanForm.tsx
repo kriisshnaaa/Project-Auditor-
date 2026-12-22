@@ -19,6 +19,6 @@ export function ScanForm() {
   return <form className="scan-form" onSubmit={submit}>
     <label htmlFor="repo-url">Public GitHub repository</label>
     <div className="input-row"><input id="repo-url" type="url" placeholder="https://github.com/owner/repo" autoComplete="off" value={url} onChange={e=>setUrl(e.target.value)} required maxLength={200}/><button disabled={!hydrated || busy} type="submit">{busy ? 'Submitting…' : 'Start scan'}</button></div>
-    {error && <p role="alert" className="error">{error}</p>}
+    {error && <p role="alert" className="error">{error} {error.includes('Sign in') && <a href="/dashboard">Open sign-in</a>}</p>}
   </form>;
 }

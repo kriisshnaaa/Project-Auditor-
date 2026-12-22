@@ -9,7 +9,9 @@ export function ReportView({ report }: { report: ScanReport }) {
   for (const finding of findings) bySeverity.get(finding.severity)?.push(finding);
   return <>
     <div className="report-head"><div><p className="eyebrow">Repository report</p><h1>{scan.repoUrl.replace('https://github.com/', '')}</h1></div><span className={`status ${scan.status}`} role="status">{status}</span></div>
-    <div className="severity-grid">{severityOrder.map(s => <div key={s} className={`severity-tile ${s}`}><span>{s}</span><strong>{bySeverity.get(s)?.length ?? 0}</strong></div>)}</div>
+    <section className="panel report-summary"><div className="summary-heading"><div><p className="eyebrow">FINDINGS OVERVIEW</p><h2>{findings.length} total findings</h2></div><span className="muted">By severity</span></div>
+    <div className="severity-bar" aria-hidden="true">{severityOrder.map(s=>{const count=bySeverity.get(s)?.length??0;return count>0?<span key={s} className={'bar-part '+s} style={{flexGrow:count}}/>:null;})}</div>
+    <div className="severity-grid">{severityOrder.map(s => <div key={s} className={`severity-tile ${s}`}><span>{s}</span><strong>{bySeverity.get(s)?.length ?? 0}</strong></div>)}</div></section>
     {scan.status === 'failed' && <p className="error" role="alert">{scan.error ?? 'Scan could not be completed. Results may be partial.'}</p>}
     {scan.status === 'done' && findings.length === 0 && <div className="empty"><h2>No issues found by enabled scanners</h2><p>This result is not a guarantee of security.</p></div>}
     {(scan.status === 'queued' || scan.status === 'running') && <p>Results update automatically as the worker runs.</p>}

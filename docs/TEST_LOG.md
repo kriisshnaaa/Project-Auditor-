@@ -161,3 +161,9 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - Targeted ESLint and shared TypeScript check exited 0. CLI missing DATABASE_URL refused with exit 1 and generic error.
 - Native container migration and concurrent advisory-lock verification added to existing production-web CI; not verified locally (no Docker/PostgreSQL).
 - No Railway resources created, secrets set, paid actions, or active external scans performed.
+- Hosted run 50997687722: all four jobs succeeded. Production-web job 157443008575 verified the actual production image, concurrent initialization and repeat execution against a separate real PostgreSQL database, ledger row count and authenticated HTTP smoke. Main promoted after full regression.
+
+### 2026-12-22 — UI redesign
+- Targeted ESLint for web/app and web/components passed; all 39 web tests across 11 files passed, including new sample-report labeling and mocked signed-in/out workspace contract tests.
+- Next.js production build passed. Real standalone localhost home, dashboard, sample report, and compiled CSS returned successful HTTP responses; unsigned repository scan request returned 401. No external target requested.
+- Offline navigable preview extracted from actual rendered HTML and compiled CSS, with sample report clearly labeled. Browser-level visual QA unavailable in this environment; no claim of full live deployment.

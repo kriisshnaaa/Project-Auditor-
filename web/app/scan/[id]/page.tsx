@@ -8,5 +8,5 @@ export const dynamic = 'force-dynamic';
 export default async function ScanPage({params}: {params: Promise<{id: string}>}) {
   const result = await getScanResponse((await params).id, getSessionScan);
   if (result.status === 404) notFound();
-  return <Shell><nav><a href="/">← New scan</a></nav>{result.ok ? <LiveReport initial={await result.json() as ScanReport}/> : <p role="alert">Report temporarily unavailable. Please retry.</p>}</Shell>;
+  return <Shell><nav className="breadcrumb"><a href="/dashboard">← Workspace</a></nav>{result.ok ? <LiveReport initial={await result.json() as ScanReport}/> : <p role="alert">Report temporarily unavailable. Please retry.</p>}</Shell>;
 }
