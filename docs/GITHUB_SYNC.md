@@ -39,3 +39,6 @@
 
 ## Scope authorization and isolated ZAP lab synchronized — 2026-12-22
 - Remote 31c39eba5a404919069a51b3fadecfe9488bde36 exact local 47f54ea tree 493c6b847671e43f7968c2ed8739447924c670c2. Actions run 50989902208 all three jobs succeeded: verify, native-db, dast-lab. Actual offline ZAP lab reported TP=2 FP=0 FN=0. Main fast-forwarded from 68c871f with no force. Scope authorization is not a live execution grant; no external site scans or deployment made.
+
+## Production web container synchronized — 2026-12-22
+- Remote d16dd367112be02a0a9ef61b8ec3a40b75af9308 matches local 195e4b8 tree 60e25f84a27df8b80c661440b954808146c6f953. All four jobs on run 50995860960 passed, including real web image and authenticated queue/report HTTP integration with native PostgreSQL. Main fast-forwarded from 31c39eba without force. No public deployment.

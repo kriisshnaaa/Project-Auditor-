@@ -124,3 +124,36 @@ Integrated live active scanning was removed from the project scope. The isolated
 The production web image uses the Next standalone output, excludes local environment and credential files from the build context, runs as a non-root user and is exposed on loopback through the opt-in Compose web profile. Set `POSTGRES_PASSWORD`, `AUDITOR_WEB_DATABASE_URL` (database host `db:5432` on the Compose network), `AUDITOR_APP_ORIGIN` (canonical HTTPS origin), `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in local ignored configuration or runtime secret storage. Do not pass real secrets as Docker build arguments. On a disposable fresh database, run `docker compose --profile web up -d --build --wait db web`; the web listener is on 127.0.0.1:3000 and must be behind a properly secured HTTPS reverse proxy before external access. The CI production-web job uses synthetic signed-in sessions, actual PostgreSQL, queue submission, report access denial and static asset verification without contacting OAuth or scanning any target.
 
 The worker must run separately as a dedicated non-root Linux service on a host that supports its mandatory network namespace probe. `deploy/auditor-worker.service` is an example service unit, not an installed or verified production deployment. Install the pinned scanner tools and frozen Node dependencies on the host; configure the worker-only database connection in a restricted environment file. Do not grant privileged Docker mode or weaken namespace restrictions. The web profile does not by itself process scans. Full production worker isolation and egress rules, real OAuth configuration, hosting setup, and external service verification are still required.
+
+
+### Railway preparation (private preview only)
+
+Do not enable public access until the production security and integration gates pass.
+Railway can host the web service and a new dedicated PostgreSQL database; worker
+namespace support and the full production isolation boundary must be verified
+separately. No hosting has been provisioned by this project.
+
+1. Add a fresh PostgreSQL service (name it `Postgres`) and the repository as a
+   separate web service, using the repository root.
+2. In the web service variables set `RAILWAY_DOCKERFILE_PATH=Dockerfile.web`
+   and reference the private database URL with `DATABASE_URL=${{Postgres.DATABASE_URL}}`.
+   Configure `AUDITOR_APP_ORIGIN`, `GITHUB_CLIENT_ID`, and
+   `GITHUB_CLIENT_SECRET` as private runtime settings for the intended HTTPS origin.
+3. Set the pre-deploy command to `node shared/src/db/migrate.ts`.
+   It applies numbered migrations in a single transaction, serializes simultaneous
+   deployments with a database lock, and checks migration checksums before changes.
+   A failed migration exits nonzero and stops deployment. No credentials are printed.
+4. Keep the web service private until OAuth, the external owner boundary, worker
+   containment, and full production integration are verified. Keep the database
+   private; do not enable public database TCP access just to connect a worker.
+   Do not remove the worker's mandatory namespace probe.
+
+The migration runner is for an empty dedicated database or a database previously
+initialized by that runner. Compose's existing init scripts remain unchanged.
+Do not use the runner to adopt an existing Compose/production database with no
+migration ledger; back up the database and reconcile its schema separately.
+Never edit previously applied SQL files. Add new, sequential, transactional SQL
+migrations without internal transaction control statements.
+
+Railway references: [Dockerfile path](https://docs.railway.com/builds/dockerfiles),
+[pre-deploy migrations](https://docs.railway.com/deployments/pre-deploy-command).

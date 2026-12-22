@@ -122,6 +122,21 @@ jobs:
           echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "AUDITOR_WEB_DATABASE_URL=postgresql://auditor:$password@db:5432/auditor" >> "$GITHUB_ENV"
           POSTGRES_PASSWORD="$password" AUDITOR_WEB_DATABASE_URL="postgresql://auditor:$password@db:5432/auditor" AUDITOR_APP_ORIGIN=https://auditor.example GITHUB_CLIENT_ID=disposable-fixture GITHUB_CLIENT_SECRET=disposable-fixture docker compose --profile web up -d --build --wait --wait-timeout 120 db web
+      - name: Verify fresh hosted database migration from production image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose exec -T db createdb -U auditor auditor_migration_test
+          migration_url="${AUDITOR_WEB_DATABASE_URL%/*}/auditor_migration_test"
+          docker compose exec -T -e DATABASE_URL="$migration_url" web node shared/src/db/migrate.ts &
+          first=$!
+          docker compose exec -T -e DATABASE_URL="$migration_url" web node shared/src/db/migrate.ts &
+          second=$!
+          wait "$first"
+          wait "$second"
+          docker compose exec -T -e DATABASE_URL="$migration_url" web node shared/src/db/migrate.ts
+          count="$(docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor_migration_test -Atc 'SELECT count(*) FROM auditor_schema_migrations')"
+          test "$count" = "$(find shared/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')"
       - name: Seed ephemeral sessions and test authenticated production HTTP flow
         shell: bash
         run: |

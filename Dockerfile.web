@@ -17,6 +17,11 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /src/web/.next/standalone/ ./
 COPY --from=build --chown=node:node /src/web/.next/static/ ./web/.next/static/
+# Railway pre-deploy command uses the same pinned pg dependency as the app.
+COPY --from=build --chown=node:node /src/shared/src/db/migrate.ts ./shared/src/db/migrate.ts
+COPY --from=build --chown=node:node /src/shared/migrations/ ./shared/migrations/
+RUN test -e node_modules/pg || ln -s .pnpm/node_modules/pg node_modules/pg
+RUN node -e 'require("pg")'
 USER node
 EXPOSE 3000
 CMD ["node","web/server.js"]
