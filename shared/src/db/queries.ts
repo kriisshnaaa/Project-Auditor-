@@ -160,6 +160,10 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
       const visible=accountId===undefined?anonymousRepo:or(anonymousRepo,eq(scans.accountId,accountId))!;
       return readReport(and(eq(scans.id,id),visible)!);
     },
+    async getOwnedScan(id:string,accountId:string):Promise<ScanReport|null>{
+      if(!validAccount(accountId))return null;
+      return readReport(and(eq(scans.id,id),eq(scans.accountId,accountId))!);
+    },
     async listOwnedScans(accountId:string):Promise<Scan[]>{
       if(!validAccount(accountId))return [];
       return db.select(scanColumns).from(scans).where(eq(scans.accountId,accountId)).orderBy(desc(scans.createdAt),desc(scans.id)).limit(50);

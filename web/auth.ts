@@ -1,5 +1,5 @@
 import {headers} from 'next/headers';
-import {getDatabase,getScan} from './lib/db';
+import {getDatabase,getScan,getOwnedScan} from './lib/db';
 import {makeAuth,readConfig} from './lib/auth';
 
 export function authService(){
@@ -20,7 +20,9 @@ export async function getSessionUser(request?:Request){
  return auth.user(request??new Request(readConfig(process.env)!.origin,{headers:await headers()}));
 }
 export async function getSessionScan(id:string,request?:Request){
- return getScan(id,(await getSessionUser(request))?.accountId);
+ const accountId=(await getSessionUser(request))?.accountId;
+ if(process.env.NODE_ENV==='production')return accountId?getOwnedScan(id,accountId):null;
+ return getScan(id,accountId);
 }
 export async function withSessionMutation(request:Request,action:(accountId:string|undefined)=>Promise<Response>){
  try{

@@ -36,3 +36,6 @@
 
 ## Local tool isolation and cleanup synchronized — 2026-12-22
 - Verification commit 68c871fabc4f69dc206e14cbc75187178e857954 matches local 8712fc5 exactly (tree 8a86d44f8c8414df947fc9bc4aa5f774057f75ca). Actions run 50987992666: native-db 157411497252 and verify 157411497751 succeeded. Native job tested 5 PostgreSQL tests, 8 supervisor tests, fail-closed namespace startup on the restricted runner and 9 offline non-root tests (3 skips). Actual namespace creation verified locally, not on restricted hosted runner. Main fast-forwarded from ebf67513 to 68c871f without force. No deployment.
+
+## Scope authorization and isolated ZAP lab synchronized — 2026-12-22
+- Remote 31c39eba5a404919069a51b3fadecfe9488bde36 exact local 47f54ea tree 493c6b847671e43f7968c2ed8739447924c670c2. Actions run 50989902208 all three jobs succeeded: verify, native-db, dast-lab. Actual offline ZAP lab reported TP=2 FP=0 FN=0. Main fast-forwarded from 68c871f with no force. Scope authorization is not a live execution grant; no external site scans or deployment made.

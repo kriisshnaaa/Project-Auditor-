@@ -1,0 +1,35 @@
+# Example: install under a dedicated non-root Linux service account.
+# Requires a host that passes the existing network namespace probe.
+[Unit]
+Description=Project Auditor repository worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=auditor-worker
+Group=auditor-worker
+WorkingDirectory=/opt/auditor
+EnvironmentFile=/etc/auditor/worker.env
+ExecStart=/usr/bin/node --experimental-strip-types /opt/auditor/worker/src/index.ts
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=45
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+MemoryMax=1G
+CPUQuota=150%
+TasksMax=128
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

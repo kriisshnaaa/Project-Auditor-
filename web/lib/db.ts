@@ -9,6 +9,7 @@ export function getDatabase() {
   return database;
 }
 export function getScan(id: string, accountId?:string) { return getDatabase().queries.getVisibleScan(id,accountId); }
+export function getOwnedScan(id:string,accountId:string){return getDatabase().queries.getOwnedScan(id,accountId);}
 export async function createQueuedScan(url: string, accountId?:string) {
   const connection = process.env.DATABASE_URL ?? '';
   const database = getDatabase();

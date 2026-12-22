@@ -3,7 +3,7 @@ type Verifier=Pick<ReturnType<typeof makeDomainVerifier>,'createVerification'|'c
 const json=(body:unknown,status:number)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
 
 /** accountId must come from a verified server-side session, never request inputs. */
-export async function handleVerification(request:Request,mode:'create'|'check',accountId:string|undefined,getVerifier:()=>Verifier){
+export async function handleVerification(request:Request,mode:'create'|'check',accountId:string|undefined,getVerifier:()=>Verifier,reserve?:()=>Promise<boolean>){
  if(!accountId)return json({error:'Authentication required'},401);
  const reader=request.body?.getReader();
  if(!reader)return json({error:'JSON body required'},400);
@@ -24,6 +24,7 @@ export async function handleVerification(request:Request,mode:'create'|'check',a
  const domain=normalizeDomain(body.domain);
  if(!domain)return json({error:'Enter a public DNS hostname without a URL or port'},400);
  try{
+  if(reserve&&!await reserve())return json({error:'Verification limit reached. Try again later.'},429);
   const verifier=getVerifier();
   if(mode==='create')return json(await verifier.createVerification(accountId,domain),201);
   const verified=await verifier.checkVerification(accountId,domain);

@@ -178,3 +178,11 @@ test('late scanner writes cannot modify recovered terminal reports',async()=>{
  await expect(q.updateRunningRepoExplanations(id,[{...row,explanation:'Late result'}])).rejects.toThrow('Scan is no longer running');
  expect((await q.getScan(id))?.findings).toEqual([row]);
 });
+
+test('strict owner-only reports never expose legacy anonymous scans',async()=>{
+ const anonymous=await q.createScan('https://github.com/example/demo');
+ const owned=await q.createScan('https://github.com/example/demo',{accountId:'github:901'});
+ expect(await q.getOwnedScan(anonymous,'github:901')).toBeNull();
+ expect(await q.getOwnedScan(owned,'github:902')).toBeNull();
+ expect(await q.getOwnedScan(owned,'github:901')).toMatchObject({scan:{id:owned}});
+});

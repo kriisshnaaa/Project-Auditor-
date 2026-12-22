@@ -100,3 +100,42 @@ jobs:
           node-version: 24
       - name: Run fixed disposable ZAP lab with no external network
         run: bash scripts/run-dast-lab.sh
+
+  production-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AUDITOR_APP_ORIGIN: https://auditor.example
+      GITHUB_CLIENT_ID: disposable-fixture
+      GITHUB_CLIENT_SECRET: disposable-fixture
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and start disposable production web and PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "AUDITOR_WEB_DATABASE_URL=postgresql://auditor:$password@db:5432/auditor" >> "$GITHUB_ENV"
+          POSTGRES_PASSWORD="$password" AUDITOR_WEB_DATABASE_URL="postgresql://auditor:$password@db:5432/auditor" AUDITOR_APP_ORIGIN=https://auditor.example GITHUB_CLIENT_ID=disposable-fixture GITHUB_CLIENT_SECRET=disposable-fixture docker compose --profile web up -d --build --wait --wait-timeout 120 db web
+      - name: Seed ephemeral sessions and test authenticated production HTTP flow
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="$(node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))')"
+          other="$(node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))')"
+          echo "::add-mask::$owner"
+          echo "::add-mask::$other"
+          owner_hash="$(printf %s "$owner" | sha256sum | cut -d' ' -f1)"
+          other_hash="$(printf %s "$other" | sha256sum | cut -d' ' -f1)"
+          docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor -c "INSERT INTO auth_sessions(token_hash,account_id,name,expires_at) VALUES ('$owner_hash','github:101','Fixture Owner',now()+interval '1 hour'),('$other_hash','github:102','Fixture Other',now()+interval '1 hour'); INSERT INTO scans(id,repo_url) VALUES ('20000000-0000-4000-8000-000000000001','https://github.com/example/legacy');"
+          AUDITOR_SMOKE_OWNER_SESSION="$owner" AUDITOR_SMOKE_OTHER_SESSION="$other" node scripts/production-smoke.mjs
+          queued="$(docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor -Atc "SELECT count(*) FROM scans s JOIN pgboss.job j USING(id) WHERE s.repo_url='https://github.com/example/disposable-container-smoke' AND s.account_id='github:101' AND s.status='queued' AND j.name='repository-scan'")"
+          test "$queued" = 1
+      - name: Remove disposable production containers and volumes
+        if: always()
+        run: docker compose --profile web down -v --remove-orphans
