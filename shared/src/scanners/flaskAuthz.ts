@@ -1,3 +1,4 @@
+import {offlineToolCommand} from './offlineTool.ts';
 import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {dirname} from 'node:path';
@@ -7,7 +8,8 @@ const script=fileURLToPath(new URL('./flaskAuthz.py',import.meta.url));
 /** Execute only the trusted parser, with untrusted source as bounded stdin. */
 export function flaskAuthzLines(source:string):Promise<number[]>{
  return new Promise((resolve,reject)=>{
-  const child=execFile('/usr/bin/python3',['-I','-S',script],{
+  const cmd=offlineToolCommand('/usr/bin/python3',['-I','-S',script]);
+  const child=execFile(cmd.binary,cmd.args,{
    cwd:dirname(script),env:{LANG:'C.UTF-8',PATH:'/usr/bin:/bin'},timeout:3000,maxBuffer:4096,killSignal:'SIGKILL',windowsHide:true,
   },(error,stdout)=>{
    if(error){reject(new Error('Flask AST parser unavailable or incomplete'));return;}

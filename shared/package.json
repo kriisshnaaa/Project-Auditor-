@@ -12,7 +12,8 @@
     "./scanners/deps": "./src/scanners/deps.ts",
     "./scanners/phantomPackages": "./src/scanners/phantomPackages.ts",
     "./scanners/semgrep": "./src/scanners/semgrep.ts",
-    "./scanners/authz": "./src/scanners/authz.ts"
+    "./scanners/authz": "./src/scanners/authz.ts",
+    "./scanners/offlineTool": "./src/scanners/offlineTool.ts"
   },
   "scripts": {
     "test": "vitest run --maxWorkers=1",

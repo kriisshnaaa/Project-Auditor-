@@ -30,3 +30,6 @@
 
 ## Main synchronized — 2026-12-22
 - Main fast-forwarded to be7b44a799a74b4f9ab52201b75e369c8707212d after both jobs on run 50807110005 passed. Subsequent crash-recovery changes require testing-branch CI before promotion.
+
+## Repository crash recovery synchronized — 2026-12-22
+- Verified testing branch commit ebf67513dfbf5407a0a6a9a992e91bd44d6f5449 matches local 5fb809c exactly (tree f902407e38737aec6241250e65af49070d70a615). Both Verify jobs succeeded on run 50986538890 (verify 157406765986, native-db 157406766538). Fast-forwarded main from be7b44a to ebf67513 without force. No deployment.

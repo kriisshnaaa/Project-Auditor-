@@ -1,3 +1,4 @@
+import {offlineToolCommand} from './offlineTool.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -52,7 +53,8 @@ export const secretsScanner: Scanner = {
         '--exit-code', '10', '--timeout', '80', '--max-archive-depth', '0', '--max-decode-depth', '0', '--max-target-megabytes', '10', resolve(ctx.repoDir)];
       let stdout: string;
       try {
-        const result = await execute(binary, args, {
+        const cmd=offlineToolCommand(binary,args);
+        const result = await execute(cmd.binary, cmd.args, {
           cwd: toolDir, env: { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: toolDir, TMPDIR: toolDir, LANG: 'C' },
           encoding: 'utf8', timeout: 90_000, maxBuffer: 8 * 1024 * 1024, killSignal: 'SIGKILL', windowsHide: true,
         });

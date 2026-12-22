@@ -68,6 +68,15 @@ jobs:
         run: pnpm --filter @auditor/shared test native-postgres
       - name: Verify supervised worker deadline against native PostgreSQL
         run: pnpm --filter @auditor/worker test supervisor
+      - name: Verify local scanner network namespace support or fail-closed startup
+        shell: bash
+        run: |
+          if /usr/bin/unshare --user --map-current-user --net -- /bin/true; then
+            AUDITOR_TEST_NETNS=1 pnpm --filter @auditor/shared test offlineTool env
+          else
+            echo "Runner does not permit network namespace creation; verifying fail-closed startup."
+            AUDITOR_TEST_NETNS=unavailable pnpm --filter @auditor/shared test offlineTool
+          fi
       - name: Remove disposable containers and volumes
         if: always()
         run: docker compose down -v --remove-orphans
@@ -80,4 +89,4 @@ jobs:
             --user 1000:1000 --env HOME=/tmp --env TMPDIR=/tmp \
             --volume "$GITHUB_WORKSPACE:/repo:ro" --workdir /repo \
             node:24-bookworm-slim node node_modules/vitest/vitest.mjs run \
-            --no-cache --maxWorkers=1 worker/src/supervisor.test.ts shared/src/scanners/env.test.ts
+            --no-cache --maxWorkers=1 worker/src/supervisor.test.ts worker/src/workspace.test.ts shared/src/scanners/env.test.ts

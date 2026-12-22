@@ -1,3 +1,4 @@
+import {offlineToolCommand} from './offlineTool.ts';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { copyFile, mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
@@ -49,7 +50,8 @@ async function copyTargets(source:string,target:string){
 function invoke(binary:string,args:string[],cwd:string,home:string,timeoutMs:number):Promise<string>{
  return new Promise((resolve,reject)=>{
   const detached=process.platform!=='win32'&&process.env.AUDITOR_SCAN_PROCESS!=='1';
-  const child=spawn(binary,args,{cwd,detached,stdio:['ignore','pipe','ignore'],env:{PATH:'/usr/local/bin:/usr/bin:/bin',HOME:home,TMPDIR:home,LANG:'C.UTF-8',SEMGREP_SEND_METRICS:'off',SEMGREP_ENABLE_VERSION_CHECK:'0'},windowsHide:true});
+  const cmd=offlineToolCommand(binary,args);
+  const child=spawn(cmd.binary,cmd.args,{cwd,detached,stdio:['ignore','pipe','ignore'],env:{PATH:'/usr/local/bin:/usr/bin:/bin',HOME:home,TMPDIR:home,LANG:'C.UTF-8',SEMGREP_SEND_METRICS:'off',SEMGREP_ENABLE_VERSION_CHECK:'0'},windowsHide:true});
   let output:Buffer[]=[],size=0,failure:ToolFailure|undefined;
   const terminate=(message:ToolFailure)=>{
    failure=message;

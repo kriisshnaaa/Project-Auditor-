@@ -1,7 +1,6 @@
 import {fork} from 'node:child_process';
-import {mkdtemp,rm} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {rm} from 'node:fs/promises';
+import {createJobWorkspace,defaultWorkspaceRoot} from './workspace.ts';
 import {fileURLToPath} from 'node:url';
 import type {ScanQueries} from '@auditor/shared/db';
 
@@ -61,7 +60,7 @@ export function makeSupervisedScan(queries:Queries,options:Options={}){
   if(!report||!await queries.claimScan(scanId))return;
   let directory:string|undefined,outcome:Outcome=failure('Scan preparation failed');
   try{
-   directory=await mkdtemp(join(options.root??tmpdir(),'auditor-job-'));
+   directory=await createJobWorkspace(options.root??defaultWorkspaceRoot());
    outcome=await runProcess(options.entry??defaultEntry,options.args?.(scanId,report.scan.repoUrl)??[scanId,report.scan.repoUrl],directory,timeoutMs,options.connectionString,options.signal);
   }catch{/* Controlled preparation error; raw diagnostics may contain credentials. */}
   finally{
