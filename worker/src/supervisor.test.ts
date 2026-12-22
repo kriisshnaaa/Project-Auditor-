@@ -1,3 +1,5 @@
+import {fork} from 'node:child_process';
+import {once} from 'node:events';
 import {afterEach,beforeEach,expect,test,vi} from 'vitest';
 import {mkdtemp,readdir,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -10,20 +12,20 @@ beforeEach(async()=>{root=await mkdtemp(join(tmpdir(),'auditor-supervisor-test-'
 afterEach(async()=>{await rm(root,{recursive:true,force:true});});
 function setup(){
  const report={scan:{id:'scan',repoUrl:'https://github.com/example/demo',status:'queued' as const,error:null,createdAt:'',updatedAt:''},findings:[]};
- const q={getScan:vi.fn(async()=>report),claimScan:vi.fn(async()=>true),setStatus:vi.fn(async()=>{})};
+ const q={getScan:vi.fn(async()=>report),claimScan:vi.fn(async()=>true),finishRunningRepoScan:vi.fn(async()=>true)};
  return q;
 }
 test('normal process completion marks done and removes temporary files',async()=>{
  const q=setup();
  await makeSupervisedScan(q,{entry:fixture,root,timeoutMs:3000,args:()=>['ok']})('scan');
- expect(q.setStatus).toHaveBeenCalledWith('scan','done',undefined);
+ expect(q.finishRunningRepoScan).toHaveBeenCalledWith('scan','done',undefined);
  expect(await readdir(root)).toEqual([]);
 });
 test('deadline kills stalled process group, cleans workspace and marks failed',async()=>{
  const q=setup(),marker=join(root,'marker');
  await makeSupervisedScan(q,{entry:fixture,root,timeoutMs:1600,args:()=>['hang',marker]})('scan');
  expect(await readFile(marker+'.started','utf8')).toBe('started');
- expect(q.setStatus).toHaveBeenCalledWith('scan','failed','Scan deadline exceeded');
+ expect(q.finishRunningRepoScan).toHaveBeenCalledWith('scan','failed','Scan deadline exceeded');
  expect((await readdir(root)).sort()).toEqual(['marker.descendant','marker.started']);
  await new Promise(resolve=>setTimeout(resolve,3300));
  expect((await readdir(root)).sort()).toEqual(['marker.descendant','marker.started']);
@@ -31,7 +33,7 @@ test('deadline kills stalled process group, cleans workspace and marks failed',a
 test('nonzero child exit fails closed and cleans workspace',async()=>{
  const q=setup();
  await makeSupervisedScan(q,{entry:fixture,root,timeoutMs:3000,args:()=>['crash']})('scan');
- expect(q.setStatus).toHaveBeenCalledWith('scan','failed','Scan process failed');
+ expect(q.finishRunningRepoScan).toHaveBeenCalledWith('scan','failed','Scan process failed');
  expect(await readdir(root)).toEqual([]);
 });
 test('duplicate jobs do not launch child work',async()=>{
@@ -60,7 +62,7 @@ test('an already-cancelled worker fails claimed jobs without launching a process
  const q=setup(),controller=new AbortController();
  controller.abort();
  await makeSupervisedScan(q,{entry:fixture,root,timeoutMs:3000,args:()=>['hang'],signal:controller.signal})('scan');
- expect(q.setStatus).toHaveBeenCalledWith('scan','failed','Scan cancelled');
+ expect(q.finishRunningRepoScan).toHaveBeenCalledWith('scan','failed','Scan cancelled');
  expect(await readdir(root)).toEqual([]);
 });
 test.skipIf(!process.env.AUDITOR_NATIVE_TEST_DATABASE_URL)('real coordinator starts with scoped database config and fails closed on invalid repository',async()=>{
@@ -74,3 +76,18 @@ test.skipIf(!process.env.AUDITOR_NATIVE_TEST_DATABASE_URL)('real coordinator sta
   expect(await readdir(root)).toEqual([]);
  }finally{await database.close();}
 },20000);
+
+test('unexpected parent IPC disconnect kills coordinator and its ordinary descendants',async()=>{
+ const marker=join(root,'orphan');
+ const child=fork(fixture,['guard',marker],{detached:true,env:{TMPDIR:root},execArgv:['--experimental-strip-types'],stdio:['ignore','ignore','ignore','ipc']});
+ const exited=once(child,'exit');
+ try{
+  await vi.waitFor(async()=>expect(await readFile(marker+'.descendant','utf8')).toBe('started'),{timeout:2000});
+  child.disconnect();
+  expect(await exited).toEqual([null,'SIGKILL']);
+  await new Promise(resolve=>setTimeout(resolve,3300));
+  expect(await readdir(root)).not.toContain('orphan');
+ }finally{
+  if(child.pid)try{process.kill(-child.pid,'SIGKILL');}catch{/* already gone */}
+ }
+},8000);

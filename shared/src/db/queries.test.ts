@@ -11,6 +11,7 @@ import type { Finding } from '../types';
 const legacyId='20000000-0000-4000-8000-000000000001';
 let q: ScanQueries;
 let close: () => Promise<void>;
+let ageScan:(id:string)=>Promise<void>;
 beforeAll(async () => {
   const initial = await readFile(new URL('../../migrations/0001_scans.sql', import.meta.url), 'utf8');
   const legacyInsert="INSERT INTO scans (id,repo_url) VALUES ('"+legacyId+"','https://github.com/example/legacy');";
@@ -22,11 +23,13 @@ beforeAll(async () => {
     try { await pool.query(migration); } finally { await pool.end(); }
     const database = openDatabase(testUrl);
     q = database.queries;
+    ageScan=async id=>{const admin=new Pool({connectionString:testUrl});try{await admin.query("UPDATE scans SET updated_at=now()-interval '20 minutes' WHERE id=$1",[id]);}finally{await admin.end();}};
     close = database.close;
   } else {
     const engine = new PGlite();
     await engine.exec(migration);
     q = createQueries(drizzle(engine));
+    ageScan=async id=>{await engine.query("UPDATE scans SET updated_at=now()-interval '20 minutes' WHERE id=$1",[id]);};
     close = () => engine.close();
   }
 }, 30000);
@@ -137,4 +140,41 @@ test('OAuth challenges are browser-bound and atomically single-use; session revo
  await q.revokeSession(session);
  expect(await q.getSession(session)).toBeUndefined();
  expect(await q.getSession(other)).toEqual({accountId:'github:456',name:'Bob'});
+});
+
+
+test('expired running repository jobs recover once and late completion cannot overwrite failure',async()=>{
+ const stale=await q.createScan('https://github.com/example/stale');
+ const fresh=await q.createScan('https://github.com/example/fresh');
+ const site=await q.createScan('https://example.com',{kind:'site',accountId:'github:123'});
+ await q.claimScan(stale);await q.claimScan(fresh);await q.setStatus(site,'running');
+ await ageScan(stale);await ageScan(site);
+ expect(await q.recoverExpiredRepoScans()).toBe(1);
+ expect(await q.recoverExpiredRepoScans()).toBe(0);
+ expect(await q.finishRunningRepoScan(stale,'done')).toBe(false);
+ expect((await q.getScan(stale))?.scan).toMatchObject({status:'failed',error:'Scan interrupted or deadline exceeded'});
+ expect((await q.getScan(fresh))?.scan.status).toBe('running');
+ expect((await q.getScan(site))?.scan.status).toBe('running');
+ expect(await q.finishRunningRepoScan(fresh,'done')).toBe(true);
+});
+test('reconciled queued jobs fail atomically only while queued',async()=>{
+ const stale=await q.createScan('https://github.com/example/queued');
+ await ageScan(stale);
+ expect(await q.listStaleQueuedRepoScans()).toContain(stale);
+ expect(await q.failQueuedRepoScan(stale)).toBe(true);
+ expect(await q.failQueuedRepoScan(stale)).toBe(false);
+ const fresh=await q.createScan('https://github.com/example/fresh');
+ await q.claimScan(fresh);
+ expect(await q.failQueuedRepoScan(fresh)).toBe(false);
+});
+test('late scanner writes cannot modify recovered terminal reports',async()=>{
+ const id=await q.createScan('https://github.com/example/stale');
+ await q.claimScan(id);
+ const row:Finding={id:randomUUID(),scanId:id,scanner:'fixture',ruleId:'fixture',severity:'info',title:'Synthetic finding',confidence:1};
+ await q.addRunningRepoFindings(id,[row]);
+ await ageScan(id);
+ await q.recoverExpiredRepoScans();
+ await expect(q.addRunningRepoFindings(id,[{...row,id:randomUUID()}])).rejects.toThrow('Scan is no longer running');
+ await expect(q.updateRunningRepoExplanations(id,[{...row,explanation:'Late result'}])).rejects.toThrow('Scan is no longer running');
+ expect((await q.getScan(id))?.findings).toEqual([row]);
 });

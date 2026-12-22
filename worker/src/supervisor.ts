@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import type {ScanQueries} from '@auditor/shared/db';
 
 type Outcome={status:'done'|'failed';error?:string};
-type Queries=Pick<ScanQueries,'getScan'|'claimScan'|'setStatus'>;
+type Queries=Pick<ScanQueries,'getScan'|'claimScan'|'finishRunningRepoScan'>;
 type Options={entry?:string;root?:string;timeoutMs?:number;args?:(id:string,url:string)=>string[];signal?:AbortSignal;connectionString?:string};
 const failure=(error:string):Outcome=>({status:'failed',error});
 const defaultEntry=fileURLToPath(new URL('./scanProcess.ts',import.meta.url));
@@ -70,6 +70,6 @@ export function makeSupervisedScan(queries:Queries,options:Options={}){
     catch{outcome=failure('Scan workspace cleanup failed');}
    }
   }
-  await queries.setStatus(scanId,outcome.status,outcome.error);
+  await queries.finishRunningRepoScan(scanId,outcome.status,outcome.error);
  };
 }

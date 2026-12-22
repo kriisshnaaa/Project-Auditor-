@@ -24,3 +24,9 @@
 
 ## Native database verification branch — 2026-12-21
 - User approved configuring and running Docker/PostgreSQL tests via GitHub Actions. Published exact locally tested tree d1248a9102a9f49cdb6b27893467b684cc80950f (local 49dc0bf) on verify/native-postgres-20261221, remote d2e1611d6b8417016a1c616ec28363457e1519ff. Native job 156783043346 on run 50803422668 succeeded, 4/4 tests executed. Main remains b2197f8; verification branch not merged and no deployment made.
+
+## Supervised worker verification — 2026-12-21
+- Verification branch updated to 3a3c305a308240b071b364ccff85bad69df484e8 (local dc5e10d; exact tree f5778700f9525e96f57fc22625e626902a68e36c); regular verify passed, native tests passed, offline credential fixture failed to launch from constrained tmpfs. Corrected branch be7b44a799a74b4f9ab52201b75e369c8707212d (local 4c2bd76, exact tree be1593a732436cd24546bec2e6a10c8c688c1c23); native/worker/offline job 156795566579 on run 50807110005 passed. Main stays unchanged; no deployment.
+
+## Main synchronized — 2026-12-22
+- Main fast-forwarded to be7b44a799a74b4f9ab52201b75e369c8707212d after both jobs on run 50807110005 passed. Subsequent crash-recovery changes require testing-branch CI before promotion.

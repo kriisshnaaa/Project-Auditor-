@@ -1,6 +1,7 @@
 import { CONTRACT_VERSION } from '@auditor/shared';
 import { openDatabase } from '@auditor/shared/db';
 import { openQueue, SCAN_QUEUE, type ScanJob } from '@auditor/shared/queue';
+import {recoverRepositoryJobs} from './recovery.ts';
 import {makeSupervisedScan} from './supervisor.ts';
 
 export function workerHealth() {
@@ -15,9 +16,16 @@ async function startWorker(connectionString: string) {
   });
   const controller=new AbortController();
   const runScan=makeSupervisedScan(database.queries,{connectionString,signal:controller.signal});
-  let stopping:Promise<void>|undefined;
-  const stop=()=>stopping??=(async()=>{controller.abort();await queue.stop();await database.close();})();
+  let stopping:Promise<void>|undefined,recovery:Promise<void>|undefined,timer:ReturnType<typeof setInterval>|undefined;
+  const recover=()=>recoverRepositoryJobs(database.queries,queue);
+  const tick=()=>{
+    if(recovery)return;
+    recovery=recover().then(()=>undefined).catch(()=>{console.error('Scan recovery failed');}).finally(()=>{recovery=undefined;});
+  };
+  const stop=()=>stopping??=(async()=>{controller.abort();clearInterval(timer);await recovery;try{await queue.stop();}finally{await database.close();}})();
   try {
+    await recover();
+    timer=setInterval(tick,60_000);
     await queue.work<ScanJob>(SCAN_QUEUE, { pollingIntervalSeconds: 1 }, async (jobs) => {
       for (const job of jobs) await runScan(job.data.scanId);
     });

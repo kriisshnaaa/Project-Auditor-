@@ -44,6 +44,22 @@ describe.skipIf(!connection)('disposable Compose PostgreSQL integration',()=>{
   expect(requests.filter(Boolean)).toHaveLength(5);
   expect(await second.queries.consumeScanQuota('anon:native')).toBe(false);
  });
+ test('native recovery is atomic across workers and guards terminal report writes',async()=>{
+  const a=first.queries,b=second.queries;
+  const stale=await a.createScan('https://github.com/example/stale');
+  const fresh=await a.createScan('https://github.com/example/fresh');
+  await a.claimScan(stale);await a.claimScan(fresh);
+  const row={id:randomUUID(),scanId:stale,scanner:'fixture',ruleId:'fixture',severity:'info' as const,title:'Synthetic finding',confidence:1};
+  await a.addRunningRepoFindings(stale,[row]);
+  await pool.query("UPDATE scans SET updated_at=now()-interval '11 minutes' WHERE id=$1",[stale]);
+  const counts=await Promise.all([a.recoverExpiredRepoScans(),b.recoverExpiredRepoScans()]);
+  expect(counts.reduce((x,y)=>x+y,0)).toBe(1);
+  expect(await b.finishRunningRepoScan(stale,'done')).toBe(false);
+  await expect(b.addRunningRepoFindings(stale,[{...row,id:randomUUID()}])).rejects.toThrow('Scan is no longer running');
+  await expect(b.updateRunningRepoExplanations(stale,[{...row,explanation:'late'}])).rejects.toThrow('Scan is no longer running');
+  expect(await a.getScan(stale)).toMatchObject({scan:{status:'failed'},findings:[row]});
+  expect(await b.finishRunningRepoScan(fresh,'done')).toBe(true);
+ });
  test('transactional queue submission and native worker claim round trip',async()=>{
   const producer=await openQueue(connection!,'producer');
   try{

@@ -1,4 +1,4 @@
-import { and, eq, sql, or, isNull, desc, type SQL } from 'drizzle-orm';
+import { and, eq, sql, or, isNull, desc, asc, type SQL } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { scans, findings, llmUsage, llmCache, domainVerifications, oauthFlows, authSessions, scanRateLimits } from './schema.ts';
 import type { Finding, Scan, ScanReport, ScanStatus } from '../types.ts';
@@ -27,6 +27,19 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
       const rows=await tx.select().from(findings).where(eq(findings.scanId,scan.id));
       return {scan,findings:rows.map(toFinding)};
     },{isolationLevel:'repeatable read',accessMode:'read only'});
+  }
+  const runningRepo=(id:string)=>and(eq(scans.id,id),eq(scans.status,'running'),eq(scans.kind,'repo'))!;
+  const staleQueued=and(eq(scans.status,'queued'),eq(scans.kind,'repo'),sql`${scans.updatedAt} < CURRENT_TIMESTAMP - interval '10 minutes'`)!;
+  async function lockRunning(tx:PgDatabase<T>,id:string){
+    const [row]=await tx.select({id:scans.id}).from(scans).where(runningRepo(id)).for('update');
+    if(!row)throw new Error('Scan is no longer running');
+  }
+  async function writeExplanations(tx:PgDatabase<T>,id:string,rows:Finding[]){
+    for(const row of rows){
+      const [updated]=await tx.update(findings).set({explanation:row.explanation??null,fix:row.fix??null})
+        .where(and(eq(findings.id,row.id),eq(findings.scanId,id))).returning({id:findings.id});
+      if(!updated)throw new Error('Finding not found in scan');
+    }
   }
   return {
     async consumeScanQuota(principal:string):Promise<boolean>{
@@ -130,6 +143,35 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
         .where(and(eq(scans.id, id), eq(scans.status, 'queued'), eq(scans.kind,'repo'))).returning({ id: scans.id });
       return Boolean(claimed);
     },
+    async recoverExpiredRepoScans():Promise<number>{
+      const rows=await db.update(scans).set({status:'failed',error:'Scan interrupted or deadline exceeded',updatedAt:sql`now()`})
+        .where(and(eq(scans.kind,'repo'),eq(scans.status,'running'),sql`${scans.updatedAt} < CURRENT_TIMESTAMP - interval '330 seconds'`)).returning({id:scans.id});
+      return rows.length;
+    },
+    async listStaleQueuedRepoScans():Promise<string[]>{
+      const rows=await db.select({id:scans.id}).from(scans).where(staleQueued).orderBy(asc(scans.updatedAt),asc(scans.id)).limit(100);
+      return rows.map(row=>row.id);
+    },
+    async failQueuedRepoScan(id:string):Promise<boolean>{
+      const [row]=await db.update(scans).set({status:'failed',error:'Queued scan interrupted or expired',updatedAt:sql`now()`})
+        .where(and(eq(scans.id,id),staleQueued)).returning({id:scans.id});
+      return Boolean(row);
+    },
+    async finishRunningRepoScan(id:string,status:'done'|'failed',error?:string):Promise<boolean>{
+      const [row]=await db.update(scans).set({status,error:error??null,updatedAt:sql`now()`}).where(runningRepo(id)).returning({id:scans.id});
+      return Boolean(row);
+    },
+    async addRunningRepoFindings(id:string,rows:Finding[]):Promise<void>{
+      if(rows.some(row=>row.scanId!==id))throw new Error('Finding belongs to a different scan');
+      await db.transaction(async tx=>{
+        await lockRunning(tx,id);
+        if(rows.length)await tx.insert(findings).values(rows);
+      });
+    },
+    async updateRunningRepoExplanations(id:string,rows:Finding[]):Promise<void>{
+      if(rows.some(row=>row.scanId!==id))throw new Error('Finding belongs to a different scan');
+      await db.transaction(async tx=>{await lockRunning(tx,id);await writeExplanations(tx,id,rows);});
+    },
     async setStatus(id: string, status: ScanStatus, error?: string): Promise<void> {
       const [updated] = await db.update(scans).set({ status, error: error ?? null, updatedAt: sql`now()` })
         .where(eq(scans.id, id)).returning({ id: scans.id });
@@ -138,13 +180,7 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
     async updateExplanations(id:string, rows:Finding[]):Promise<void> {
       if(rows.some(row=>row.scanId!==id))throw new Error('Finding belongs to a different scan');
       if(!rows.length)return;
-      await db.transaction(async tx=>{
-        for(const row of rows){
-          const [updated]=await tx.update(findings).set({explanation:row.explanation??null,fix:row.fix??null})
-            .where(and(eq(findings.id,row.id),eq(findings.scanId,id))).returning({id:findings.id});
-          if(!updated)throw new Error('Finding not found in scan');
-        }
-      });
+      await db.transaction(tx=>writeExplanations(tx,id,rows));
     },
     async addFindings(id: string, rows: Finding[]): Promise<void> {
       if (rows.some((row) => row.scanId !== id)) throw new Error('Finding belongs to a different scan');
