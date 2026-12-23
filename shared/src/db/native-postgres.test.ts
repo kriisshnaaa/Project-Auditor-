@@ -50,6 +50,19 @@ describe.skipIf(!connection)('disposable Compose PostgreSQL integration',()=>{
   expect(await b.revokeScopeAuthorization(owner,grant!.id)).toBe(true);
   expect(await a.getScopeAuthorization(owner,grant!.id)).toBeNull();
  });
+ test('native website report commit is owner-only and revoked scope cannot write',async()=>{
+  const a=first.queries,b=second.queries;
+  const owner='github:322',domain='example.com',hash='f'.repeat(64);
+  await a.putDomainVerification(owner,domain,hash);
+  const grant=(await a.createScopeAuthorization(owner,domain,['/'],hash))!;
+  const issues=[{ruleId:'live.missing-csp',title:'Synthetic header finding',severity:'low' as const,confidence:1}];
+  expect(await b.saveSiteReview('github:456',grant.id,domain,hash,issues)).toBeNull();
+  const id=(await a.saveSiteReview(owner,grant.id,domain,hash,issues))!;
+  expect(await b.getOwnedScan(id,owner)).toMatchObject({scan:{kind:'site',status:'done'},findings:issues});
+  expect(await b.getOwnedScan(id,'github:456')).toBeNull();
+  await b.revokeScopeAuthorization(owner,grant.id);
+  expect(await a.saveSiteReview(owner,grant.id,domain,hash,issues)).toBeNull();
+ });
  test('native scan quotas are shared across pools and concurrent attempts',async()=>{
   const requests=await Promise.all(Array.from({length:12},(_,i)=>(i%2?first:second).queries.consumeScanQuota('anon:native')));
   expect(requests.filter(Boolean)).toHaveLength(5);

@@ -1,3 +1,4 @@
+import {assessHomepageHeaders} from './homepageHeaders.ts';
 import {randomUUID} from 'node:crypto';
 import {request} from 'node:https';
 import type {IncomingMessage,IncomingHttpHeaders} from 'node:http';
@@ -56,16 +57,7 @@ export function makeLiveScanner(store:Store,deps:Dependencies={}){
    const {status,headers}=result;
    if(path==='/'){
     if(status<200||status>=300){add('incomplete','Root response was not successful; headers not assessed','info',path,1);continue;}
-    if(!String(headers['content-security-policy']??'').trim())add('missing-csp','Content-Security-Policy header missing','low',path,1);
-    if(!headers['strict-transport-security']?.trim()||/\bmax-age\s*=\s*0\b/i.test(headers['strict-transport-security']))add('missing-hsts','Strict-Transport-Security missing or disabled','low',path,1);
-    if(String(headers['x-content-type-options']??'').trim().toLowerCase()!=='nosniff')add('missing-xcto','X-Content-Type-Options nosniff missing','low',path,1);
-    const html=/^(?:text\/html|application\/xhtml\+xml)(?:\s*;|$)/i.test(headers['content-type']??'');
-    const framePolicy=/(?:^|;)\s*frame-ancestors\s+[^;\s]/i.test(String(headers['content-security-policy']??''));
-    const frameHeader=/^(?:deny|sameorigin)$/i.test(String(headers['x-frame-options']??'').trim());
-    if(html&&!framePolicy&&!frameHeader)add('missing-frame-protection','HTML response lacks recognized anti-framing headers; review clickjacking risk','low',path,0.8);
-    const cookies=(headers['set-cookie']??[]).map(cookie=>cookie.split(';').slice(1).map(attr=>attr.trim().toLowerCase()));
-    if(cookies.some(attrs=>!attrs.includes('secure')))add('cookie-secure','At least one response cookie lacks Secure','medium',path,1);
-    if(cookies.some(attrs=>!attrs.includes('httponly')))add('cookie-httponly','At least one response cookie lacks HttpOnly; review if intentional','low',path,1);
+    for(const issue of assessHomepageHeaders(headers))add(issue.ruleId.slice(5),issue.title,issue.severity,path,issue.confidence);
    }else if(status===200&&/^(?:text\/plain|application\/octet-stream)(?:\s*;|$)/i.test(headers['content-type']??'')){
     add('possible-exposure','Potentially reachable sensitive path; contents not checked','medium',path,0.6);
    }else if(status!==200&&status!==401&&status!==403&&status!==404&&status!==410){

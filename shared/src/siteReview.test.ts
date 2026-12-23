@@ -1,0 +1,80 @@
+import {beforeAll,afterAll,expect,test,vi} from 'vitest';
+import {PGlite} from '@electric-sql/pglite';
+import {drizzle} from 'drizzle-orm/pglite';
+import {readFile} from 'node:fs/promises';
+import {createQueries,type ScanQueries} from './db/queries';
+import {makeDomainVerifier} from './verify';
+import {makeScopeAuthorization} from './scope';
+import {makeSiteReview,homepageRequestOptions} from './siteReview';
+
+let db:PGlite,q:ScanQueries;
+beforeAll(async()=>{
+ db=new PGlite();
+ for(const file of ['0001_scans.sql','0003_domain_verifications.sql','0004_scan_ownership.sql','0007_scope_authorizations.sql'])await db.exec(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ q=createQueries(drizzle(db));
+},30000);
+afterAll(async()=>db?.close());
+const domain='example.com',owner='github:50';
+async function setup(paths=['/']){
+ const proof={value:''};
+ const verifier=makeDomainVerifier(q,async()=>proof.value);
+ proof.value=(await verifier.createVerification(owner,domain)).token;
+ const scope=makeScopeAuthorization(q,verifier);
+ const grant=(await scope.create(owner,{domain,paths,confirmed:true}))!;
+ const resolve=vi.fn(async()=>[{address:'8.8.8.8',family:4}]);
+ const fetchProof=vi.fn(async()=>proof.value);
+ const homepage=vi.fn(async()=>({status:200,headers:{'content-type':'text/html','set-cookie':['session=private-value']}}));
+ return {grant,proof,scope,resolve,fetchProof,homepage,review:makeSiteReview(q,{resolve,proof:fetchProof,homepage})};
+}
+test('only a pinned HTTPS HEAD to the homepage, never a user-provided path',()=>{
+ expect(homepageRequestOptions(domain,'8.8.8.8')).toMatchObject({hostname:'8.8.8.8',servername:domain,path:'/',port:443,method:'HEAD',rejectUnauthorized:true,agent:false});
+ expect(()=>homepageRequestOptions(domain,'127.0.0.1')).toThrow();
+});
+test('verified scope -> bounded review -> private persisted report, without raw cookies or worker job',async()=>{
+ const x=await setup();
+ expect(await x.review('github:51',x.grant.id)).toBeNull();
+ expect(x.resolve).not.toHaveBeenCalled();
+ const id=(await x.review(owner,x.grant.id))!;
+ expect(x.resolve).toHaveBeenCalledTimes(1);
+ expect(x.fetchProof).toHaveBeenCalledExactlyOnceWith(domain,'8.8.8.8');
+ expect(x.homepage).toHaveBeenCalledExactlyOnceWith(domain,'8.8.8.8');
+ const report=await q.getOwnedScan(id,owner);
+ expect(report?.scan).toMatchObject({kind:'site',status:'done',repoUrl:'https://example.com'});
+ expect(report?.findings.map(f=>f.ruleId)).toContain('live.missing-csp');
+ expect(JSON.stringify(report)).not.toContain('private-value');
+ expect(await q.getVisibleScan(id)).toBeNull();
+ expect(await q.getOwnedScan(id,'github:51')).toBeNull();
+ expect(await q.claimScan(id)).toBe(false);
+ expect((await q.listOwnedScans(owner)).map(x=>x.id)).toContain(id);
+});
+test('missing path, removed proof, private DNS, and revoked scope stop before homepage',async()=>{
+ const noRoot=await setup(['/docs']);
+ expect(await noRoot.review(owner,noRoot.grant.id)).toBeNull();
+ expect(noRoot.resolve).not.toHaveBeenCalled();
+ const x=await setup();
+ const original=x.proof.value;
+ x.proof.value='removed';
+ expect(await x.review(owner,x.grant.id)).toBeNull();
+ x.proof.value=original;
+ x.resolve.mockResolvedValueOnce([{address:'127.0.0.1',family:4}]);
+ expect(await x.review(owner,x.grant.id)).toBeNull();
+ await x.scope.revoke(owner,x.grant.id);
+ expect(await x.review(owner,x.grant.id)).toBeNull();
+ expect(x.homepage).not.toHaveBeenCalled();
+});
+test('non-successful homepage responses never produce a clean report',async()=>{
+ const x=await setup();
+ x.homepage.mockResolvedValueOnce({status:302,headers:{'content-type':'text/html','set-cookie':[]}});
+ const id=(await x.review(owner,x.grant.id))!;
+ expect(await q.getOwnedScan(id,owner)).toMatchObject({scan:{status:'failed',error:expect.stringContaining('No redirect followed')},findings:[]});
+ expect(x.homepage).toHaveBeenCalledTimes(1);
+});
+test('revocation during proof or during response prevents unauthorized review persistence',async()=>{
+ const x=await setup();
+ x.fetchProof.mockImplementationOnce(async()=>{await x.scope.revoke(owner,x.grant.id);return x.proof.value;});
+ expect(await x.review(owner,x.grant.id)).toBeNull();
+ expect(x.homepage).not.toHaveBeenCalled();
+ const y=await setup();
+ y.homepage.mockImplementationOnce(async()=>{await y.scope.revoke(owner,y.grant.id);return {status:200,headers:{'content-type':'text/html','set-cookie':[]}};});
+ expect(await y.review(owner,y.grant.id)).toBeNull();
+});

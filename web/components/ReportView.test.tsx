@@ -33,3 +33,10 @@ test('displays static and optional AI guidance as escaped text',()=>{
  const html=render({scan,findings:[{...critical,explanation:'Static explanation\nAI explanation: <script>alert(1)</script>',fix:'Static fix\nAI suggestion: Rotate credential'}]});
  expect(html).toContain('Static explanation');expect(html).toContain('AI explanation: &lt;script&gt;');expect(html).not.toContain('<script>');expect(html).toContain('AI suggestion: Rotate credential');
 });
+test('website result identifies header-only scope, including limitations',()=>{
+ const html=render({scan:{...scan,kind:'site',repoUrl:'https://example.com'},findings:[]});
+ expect(html).toContain('Website homepage review');
+ expect(html).toContain('No issues found in checked homepage headers');
+ expect(html).toContain('No crawling, injection tests');
+ expect(html).not.toContain('Repository report');
+});

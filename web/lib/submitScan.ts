@@ -27,7 +27,7 @@ export async function submitScan(request: Request, createScan: (url: string) => 
     reader.releaseLock();
   }
   if (body && typeof body === 'object' && 'kind' in body && body.kind === 'site') {
-    return Response.json({ error: 'Site scanning requires authenticated domain ownership verification' }, { status: 403 });
+    return Response.json({ error: 'Use the verified website review in your dashboard' }, { status: 403 });
   }
   if (!body || typeof body !== 'object' || !('repoUrl' in body) || typeof body.repoUrl !== 'string') {
     return Response.json({ error: 'A GitHub repository URL is required' }, { status: 400 });

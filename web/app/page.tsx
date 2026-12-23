@@ -16,7 +16,7 @@ export default function Home() {
       <Radar/>
     </section>
     <section className="section-block" id="scan">
-      <div className="section-heading"><h2>Choose your target</h2><p>Start with a repository or prepare a website authorization.</p></div>
+      <div className="section-heading"><h2>Choose your target</h2><p>Start with a repository or review a verified website.</p></div>
       <div className="target-grid">
         <article className="panel target-card">
           <div className="target-top"><span className="feature-icon code-icon" aria-hidden="true">&lt;/&gt;</span><span className="pill available"><i/> Repository audit</span></div>
@@ -25,9 +25,9 @@ export default function Home() {
         </article>
         <article className="panel target-card">
           <div className="target-top"><span className="feature-icon globe-icon" aria-hidden="true"><i/></span><span className="pill">Authorization</span></div>
-          <h3>Website</h3><p>Verify a domain you control and record the approved scope for future testing.</p>
-          <div className="website-note"><span className="small-check" aria-hidden="true">✓</span><span>Ownership verification and scope management</span></div>
-          <a className="button secondary full" href="/dashboard#website-scope">Manage website access <span aria-hidden="true">→</span></a>
+          <h3>Website</h3><p>Verify a domain you control and review security headers on its HTTPS homepage.</p>
+          <div className="website-note"><span className="small-check" aria-hidden="true">✓</span><span>Ownership verification and homepage header review</span></div>
+          <a className="button secondary full" href="/dashboard#website-scope">Review website <span aria-hidden="true">→</span></a>
         </article>
       </div>
     </section>

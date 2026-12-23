@@ -20,5 +20,5 @@ test('signed-in workspace renders only the owner data and authorization controls
  expect(html).toContain('Welcome, Sample User');
  expect(html).toContain('href="/scan/fixture-report"');
  expect(html).toContain('Website authorization');
- expect(html).toContain('This creates an authorization record, not a scan.');
+ expect(html).toContain('review security headers on the HTTPS homepage');
 });

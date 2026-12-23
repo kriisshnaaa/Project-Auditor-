@@ -31,6 +31,7 @@ export interface Scanner {
 export interface Scan {
   id: string;
   repoUrl: string;
+  kind?: 'repo' | 'site';
   status: ScanStatus;
   error: string | null;
   createdAt: string;

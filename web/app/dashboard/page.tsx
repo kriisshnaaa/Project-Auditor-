@@ -9,7 +9,7 @@ export default async function Dashboard(){
  try{
   const user=await getSessionUser();
   if(!user)return <Shell active="dashboard"><section className="login-grid">
-    <div className="login-copy"><p className="eyebrow">YOUR SECURITY WORKSPACE</p><h1>Every finding.<br/><span>One private place.</span></h1><p>Review your repository reports, track audit progress and manage website authorizations in your workspace.</p><div className="login-benefits"><span><i/> Access your own scan history</span><span><i/> Keep vulnerability reports private</span><span><i/> Verify domains you control</span></div></div>
+    <div className="login-copy"><p className="eyebrow">YOUR SECURITY WORKSPACE</p><h1>Every finding.<br/><span>One private place.</span></h1><p>Review your repository and website reports, track audit progress and manage website authorizations in your workspace.</p><div className="login-benefits"><span><i/> Access your own scan history</span><span><i/> Keep vulnerability reports private</span><span><i/> Verify domains you control</span></div></div>
     <article className="panel login-panel" id="website-scope"><div className="login-emblem"><Shield/></div><h2>Welcome to Auditor</h2><p>Sign in to start auditing and manage your workspace.</p><a className="button primary full" href="/api/auth/github">Continue with GitHub <span aria-hidden="true">→</span></a><a className="text-link" href="/sample-report">Explore a sample report first</a></article>
   </section></Shell>;
   const scans=await getDatabase().queries.listOwnedScans(user.accountId);
@@ -22,7 +22,7 @@ export default async function Dashboard(){
     </section>
     <div className="workspace-grid">
       <section className="panel workspace-panel" id="new-scan"><p className="eyebrow">REPOSITORY AUDIT</p><h2>Start a new audit</h2><p>Enter a public GitHub repository to inspect.</p><ScanForm/></section>
-      <section className="panel workspace-panel"><h2>Recent audits</h2>{scans.length?<ul className="scan-history">{scans.map(scan=><li key={scan.id}><a href={'/scan/'+scan.id}>{scan.repoUrl.replace('https://github.com/','')}</a><span className={'status '+scan.status}>{scan.status==='done'?'Complete':scan.status}</span><time dateTime={scan.createdAt}>{scan.createdAt.slice(0,10)}</time></li>)}</ul>:<div className="empty-state"><span className="empty-symbol" aria-hidden="true">▤</span><h3>No audits yet</h3><p>Start a repository audit to see the report here.</p></div>}</section>
+      <section className="panel workspace-panel"><h2>Recent audits</h2>{scans.length?<ul className="scan-history">{scans.map(scan=><li key={scan.id}><a href={'/scan/'+scan.id}>{scan.repoUrl.replace('https://github.com/','')}</a><span className={'status '+scan.status}>{scan.status==='done'?'Complete':scan.status}</span><time dateTime={scan.createdAt}>{scan.createdAt.slice(0,10)}</time></li>)}</ul>:<div className="empty-state"><span className="empty-symbol" aria-hidden="true">▤</span><h3>No audits yet</h3><p>Start a repository audit or verified website review to see a report here.</p></div>}</section>
     </div>
     <ScopeForm/>
   </Shell>;

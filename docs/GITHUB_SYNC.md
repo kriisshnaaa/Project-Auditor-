@@ -45,3 +45,6 @@
 
 ## Hosted migration checkpoint — 2026-12-22
 - Remote 6ef4f090d3f7594b20220e4e3c5bb955044b25ef matches local 20a5617 tree f6a557398cd195e2f703e3c595e3e6729564c87c. All four jobs on run 50997687722 succeeded. Main fast-forwarded from d16dd367 without force. No deployment.
+
+## UI redesign synchronized — 2026-12-22
+- Remote d29ff5894ce451057ab69e7918d2f9a914f05773 matches local 76312b5 tree b66907c60ebedaaab6a269b300db86fc85743f5a. All four hosted jobs of run 51002748630 passed. Main fast-forwarded from 6ef4f090 without force. No public deployment.

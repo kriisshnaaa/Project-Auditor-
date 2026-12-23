@@ -1,5 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
+import {isScanId} from '../lib/scanId';
 
 type Challenge={domain:string;token:string;url:string;expiresAt:string};
 type Grant={id:string;domain:string;paths:string[];expiresAt:string};
@@ -19,14 +20,17 @@ export function ScopeForm(){
   try{await run();}catch(error){setMessage(error instanceof Error?error.message:'Request failed');}finally{setBusy(false);}
  }
  function createProof(event:FormEvent){event.preventDefault();void action(async()=>{
-  const data=await api('/api/verify','POST',{domain});setChallenge(data);setGrant(null);setMessage('Publish the token at the exact proof URL.');
+  const input=domain.trim();
+  const url=new URL(input.includes('://')?input:'https://'+input);
+  if(url.protocol!=='https:'||url.username||url.password||url.port||url.pathname!=='/'||url.search||url.hash)throw new Error('Enter an HTTPS homepage URL or exact hostname.');
+  const data=await api('/api/verify','POST',{domain:url.hostname});setChallenge(data);setGrant(null);setMessage('Publish the token at the exact proof URL.');
  });}
  return <section className="panel workspace-panel scope-panel" id="website-scope">
   <p className="eyebrow">AUTHORIZED TARGETS</p><h2>Website authorization</h2>
-  <p>Verify domain control and record written permission for approved paths. This creates an authorization record, not a scan.</p>
+  <p>Verify domain control, then review security headers on the HTTPS homepage. No crawling or active attacks; website login credentials are not needed.</p>
   <form className="scope-form" onSubmit={createProof}>
-   <label htmlFor="scope-domain">Public hostname</label>
-   <div className="input-row"><input id="scope-domain" value={domain} placeholder="staging.example.com" required disabled={busy} onChange={e=>{setDomain(e.target.value);setChallenge(null);}}/>
+   <label htmlFor="scope-domain">Website HTTPS URL or hostname</label>
+   <div className="input-row"><input id="scope-domain" value={domain} placeholder="https://your-domain.com" required disabled={busy} onChange={e=>{setDomain(e.target.value);setChallenge(null);setGrant(null);}}/>
    <button disabled={busy} type="submit">Create ownership challenge</button></div>
   </form>
   {challenge&&<div className="scope-step">
@@ -37,12 +41,17 @@ export function ScopeForm(){
    <label className="checkbox-label"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy}/> I have explicit written permission for the listed scope and test window.</label>
    <button type="button" disabled={busy||!confirmed} onClick={()=>void action(async()=>{
     const data=await api('/api/scope','POST',{domain:challenge.domain,paths:paths.split('\n').map(p=>p.trim()).filter(Boolean),confirmed});
-    setGrant(data.authorization);setRevokeId(data.authorization.id);setMessage('Authorization recorded.');
+    setGrant(data.authorization);setRevokeId(data.authorization.id);setMessage('Authorization recorded. You can review the homepage if / is approved.');
    })}>Verify proof and record scope</button>
   </div>}
   {grant&&<div className="scope-step">
    <p>Authorization ID: <code>{grant.id}</code></p><p>Expires: <time dateTime={grant.expiresAt}>{new Date(grant.expiresAt).toLocaleString()}</time></p>
    <p>Approved paths: {grant.paths.join(', ')}</p>
+   <button type="button" disabled={busy||!grant.paths.includes('/')} onClick={()=>void action(async()=>{
+    const data=await api('/api/site-reviews','POST',{authorizationId:grant.id});
+    if(!isScanId(data.id))throw new Error('Invalid report response');
+    window.location.assign('/scan/'+encodeURIComponent(data.id));
+   })}>{busy?'Please wait…':'Review homepage security headers'}</button>
   </div>}
   <form className="scope-form" onSubmit={event=>{event.preventDefault();void action(async()=>{await api('/api/scope','DELETE',{id:revokeId.trim()});setGrant(null);setRevokeId('');setMessage('Authorization revoked.');});}}>
    <label htmlFor="revoke-scope-id">Revoke by authorization ID</label>

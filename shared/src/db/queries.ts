@@ -2,6 +2,7 @@ import { and, eq, sql, or, isNull, desc, asc, type SQL } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { scans, findings, llmUsage, llmCache, domainVerifications, oauthFlows, authSessions, scanRateLimits, scopeAuthorizations } from './schema.ts';
 import {approvedScopePaths,scopeId} from '../scopePolicy.ts';
+import type {HeaderFinding} from '../scanners/homepageHeaders.ts';
 import {normalizeDomain} from '../verify.ts';
 import type { Finding, Scan, ScanReport, ScanStatus } from '../types.ts';
 
@@ -18,7 +19,7 @@ function toFinding(row: typeof findings.$inferSelect): Finding {
 }
 
 // Stable public report contract: account identifiers and internal job metadata never leave the query boundary.
-const scanColumns={id:scans.id,repoUrl:scans.repoUrl,status:scans.status,error:scans.error,createdAt:scans.createdAt,updatedAt:scans.updatedAt};
+const scanColumns={id:scans.id,kind:scans.kind,repoUrl:scans.repoUrl,status:scans.status,error:scans.error,createdAt:scans.createdAt,updatedAt:scans.updatedAt};
 const validAccount=(accountId:string)=>typeof accountId==='string'&&accountId.length>0&&accountId.length<=128&&!/\s/.test(accountId);
 
 export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
@@ -144,6 +145,22 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
     },
     async putLlmCached(key:string,response:unknown):Promise<void>{
       await db.insert(llmCache).values({cacheKey:key,response}).onConflictDoUpdate({target:llmCache.cacheKey,set:{response}});
+    },
+    async saveSiteReview(accountId:string,grantId:string,domain:string,proofHash:string,issues:HeaderFinding[],error?:string):Promise<string|null>{
+      if(!validAccount(accountId)||!scopeId(grantId)||normalizeDomain(domain)!==domain)return null;
+      return db.transaction(async tx=>{
+        // Lock the proof before the grant (same order as scope creation), then verify both at DB time.
+        const [proof]=await tx.select({domain:domainVerifications.domain}).from(domainVerifications)
+          .where(and(eq(domainVerifications.accountId,accountId),eq(domainVerifications.domain,domain),eq(domainVerifications.tokenHash,proofHash),sql`${domainVerifications.expiresAt}>CURRENT_TIMESTAMP`)).for('update');
+        if(!proof)return null;
+        const [grant]=await tx.select({paths:scopeAuthorizations.paths}).from(scopeAuthorizations)
+          .where(and(eq(scopeAuthorizations.id,grantId),eq(scopeAuthorizations.accountId,accountId),eq(scopeAuthorizations.domain,domain),eq(scopeAuthorizations.proofHash,proofHash),isNull(scopeAuthorizations.revokedAt),sql`${scopeAuthorizations.expiresAt}>CURRENT_TIMESTAMP`)).for('update');
+        if(!grant?.paths.includes('/'))return null;
+        const [scan]=await tx.insert(scans).values({repoUrl:'https://'+domain,kind:'site',accountId,status:error?'failed':'done',error:error??null}).returning({id:scans.id});
+        if(!scan)throw new Error('Site report insert failed');
+        if(issues.length)await tx.insert(findings).values(issues.map(issue=>({...issue,scanId:scan.id,scanner:'live',file:'/'})));
+        return scan.id;
+      });
     },
     async createScan(repoUrl: string, options:{kind?:'repo'|'site';accountId?:string}={}): Promise<string> {
       const [scan] = await db.insert(scans).values({ repoUrl,kind:options.kind??'repo',accountId:options.accountId??null }).returning({ id: scans.id });

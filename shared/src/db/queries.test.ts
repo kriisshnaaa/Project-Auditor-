@@ -108,7 +108,7 @@ test('owned and anonymous reports are isolated; internal account IDs never appea
  expect(await q.getVisibleScan(site,'github:456')).toBeNull();
  expect(await q.getVisibleScan(site)).toBeNull();
  expect(await q.getVisibleScan(other,'github:123')).toBeNull();
- expect(await q.getVisibleScan(site,'github:123')).toEqual({scan:{id:site,repoUrl:'https://example.com',status:'queued',error:null,createdAt:expect.any(String),updatedAt:expect.any(String)},findings:[row]});
+ expect(await q.getVisibleScan(site,'github:123')).toEqual({scan:{id:site,kind:'site',repoUrl:'https://example.com',status:'queued',error:null,createdAt:expect.any(String),updatedAt:expect.any(String)},findings:[row]});
  expect((await q.listOwnedScans('github:123')).map(scan=>scan.id).sort()).toEqual([owned,site].sort());
  expect((await q.listOwnedScans('github:456')).map(scan=>scan.id)).toEqual([other]);
  expect(await q.listOwnedScans('')).toEqual([]);

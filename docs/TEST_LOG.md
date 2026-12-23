@@ -167,3 +167,9 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - Targeted ESLint for web/app and web/components passed; all 39 web tests across 11 files passed, including new sample-report labeling and mocked signed-in/out workspace contract tests.
 - Next.js production build passed. Real standalone localhost home, dashboard, sample report, and compiled CSS returned successful HTTP responses; unsigned repository scan request returned 401. No external target requested.
 - Offline navigable preview extracted from actual rendered HTML and compiled CSS, with sample report clearly labeled. Browser-level visual QA unavailable in this environment; no claim of full live deployment.
+- Hosted run 51002748630: all four jobs succeeded, including the full regression and actual PostgreSQL-backed authenticated production smoke. Main promoted after all checks.
+
+### 2026-12-23 — Verified homepage report pipeline
+- `pnpm check` exited 0: lint, typecheck, 111 shared tests, 42 web tests, 31 worker tests, 4 evaluation tests, and Next.js production build. 16 environment-dependent tests skipped (14 shared, 2 worker).
+- Five new PGlite integration tests cover verified proof and authorization, pinned root-only request, owner-only persistence, denied private DNS/cross-account/revoked requests, incomplete redirects and mid-review revocation. HTTP transport is simulated; no external target contacted. Report UI and API validation regression tested.
+- Native PostgreSQL report commit and production container route denial cases added to CI. Docker/native PostgreSQL and actual owned-domain HTTPS execution are not available locally; hosted verification and real OAuth/production deployment are separate gates.
