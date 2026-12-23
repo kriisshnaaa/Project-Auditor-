@@ -199,3 +199,4 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - Hosted run 51351872136: verify 158649310427, native-db 158649310385, production-web 158649310623 and isolated fixture 158649309899 passed. Main promoted and verified at fd206fd472279c58ce5706f48d73475c0b8016b9. No external site traffic or live provider sign-in.
 
 - 2026-12-23 consolidated private-workspace hardening: final `pnpm check` exit 0, 234 passed / 18 environment-specific skips, optimized build and actual localhost standalone HTTP smoke (privacy headers, private report denial, account-wide mutation denial). Initial synthetic fixture used an invalid GitHub account ID; corrected to numeric IDs without weakening schema. Native and production container CI and browser/provider/host acceptance tracked separately.
+- Hosted hardening: Actions run 51369487542: four jobs successful; verified exact code promoted to main. No real provider or deployment acceptance.
