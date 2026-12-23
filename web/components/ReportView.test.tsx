@@ -40,3 +40,23 @@ test('website result identifies header-only scope, including limitations',()=>{
  expect(html).toContain('No crawling, injection tests');
  expect(html).not.toContain('Repository report');
 });
+
+test('empty imported reports are clearly labeled, provenance does not count as a vulnerability',()=>{
+ const html=render({scan:{...scan,kind:'site',repoUrl:'https://example.com'},findings:[{...low,scanner:'dast',ruleId:'dast.imported',severity:'info'}]});
+ expect(html).toContain('Imported ZAP report');
+ expect(html).toContain('0 total findings');
+ expect(html).toContain('No supported alerts in the imported report');
+ expect(html).not.toContain('Website homepage review');
+});
+test('completed homepage report provides an import form with permission checkbox',()=>{
+ const html=render({scan:{...scan,id:'cca5f762-c316-4dc9-a5b0-72ca34c9be5f',kind:'site',repoUrl:'https://example.com'},findings:[]});
+ expect(html).toContain('Import ZAP report');
+ expect(html).toContain('type="file"');
+ expect(html).toContain('type="checkbox"');
+});
+test('persisted terminal report shows its timestamp and a print/PDF action',()=>{
+ const html=render({scan:{...scan,id:'cca5f762-c316-4dc9-a5b0-72ca34c9be5f',createdAt:'2026-12-23T08:00:00Z'},findings:[]});
+ expect(html).toContain('Print / Save as PDF');
+ expect(html).toContain('2026-12-23');
+ expect(render({scan:{...scan,status:'running'},findings:[]})).not.toContain('Print / Save as PDF');
+});

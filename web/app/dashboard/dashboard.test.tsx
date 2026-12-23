@@ -22,3 +22,14 @@ test('signed-in workspace renders only the owner data and authorization controls
  expect(html).toContain('Website authorization');
  expect(html).toContain('review security headers on the HTTPS homepage');
 });
+test('history comparison offers existing completed report choices',async()=>{
+ mocks.user.mockResolvedValue({accountId:'github:123',name:'Sample User'});
+ mocks.scans.mockResolvedValue([
+  {id:'cca5f762-c316-4dc9-a5b0-72ca34c9be5f',kind:'site',repoUrl:'https://example.com',status:'done',createdAt:'2026-12-22T00:00:00Z'},
+  {id:'cca5f762-c316-4dc9-a5b0-72ca34c9be60',kind:'site',repoUrl:'https://example.com',status:'done',createdAt:'2026-12-23T00:00:00Z'},
+ ]);
+ const html=renderToStaticMarkup(await Dashboard());
+ expect(html).toContain('Compare completed reports');
+ expect(html).toContain('name="before"');
+ expect(html).toContain('name="after"');
+});

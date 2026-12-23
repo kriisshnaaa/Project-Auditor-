@@ -193,3 +193,22 @@ code {color:#c2ebe1;overflow-wrap:anywhere}
   html {scroll-behavior:auto}
   *,*::before,*::after {animation:none!important;transition:none!important}
 }
+
+.report-actions {margin-top:1.25rem}
+.scope-form select {width:100%;border:1px solid var(--border);border-radius:.5rem;padding:.7rem;background:var(--surface-raised);color:var(--foreground);font:inherit}
+.comparison-table {width:100%;border-collapse:collapse;margin-top:1rem;font-size:.9rem}
+.comparison-table caption {text-align:left;color:var(--muted);margin-bottom:.5rem}
+.comparison-table th,.comparison-table td {text-align:left;border-bottom:1px solid var(--border);padding:.6rem}
+.report-toolbar {display:flex;justify-content:flex-end;margin-bottom:1rem}
+@media print {
+  :root {color-scheme:light;--background:#fff;--surface:#fff;--surface-raised:#fff;--foreground:#111827;--muted:#475569;--border:#94a3b8;--accent:#166534;--critical:#991b1b;--high:#9a3412;--medium:#854d0e;--low:#075985;--info:#334155}
+  body {background:#fff;color:var(--foreground)}
+  .topbar,.footer,.breadcrumb,.no-print,.report-actions,.severity-bar {display:none!important}
+  .app-shell,.shell {padding:0;max-width:none;min-height:0;display:block}
+  .report-head h1 {font-size:24pt}
+  .panel,.finding-card,.empty,.severity-tile,.file-loc {background:#fff;box-shadow:none;break-inside:avoid}
+  .finding-group h2 {break-after:avoid}
+  .finding-card .rule-id,code {color:#334155}
+  .severity-grid {grid-template-columns:repeat(5,minmax(0,1fr))}
+  .finding-card p {overflow-wrap:anywhere}
+}

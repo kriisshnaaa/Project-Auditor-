@@ -147,7 +147,7 @@ jobs:
           echo "::add-mask::$other"
           owner_hash="$(printf %s "$owner" | sha256sum | cut -d' ' -f1)"
           other_hash="$(printf %s "$other" | sha256sum | cut -d' ' -f1)"
-          docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor -c "INSERT INTO auth_sessions(token_hash,account_id,name,expires_at) VALUES ('$owner_hash','github:101','Fixture Owner',now()+interval '1 hour'),('$other_hash','github:102','Fixture Other',now()+interval '1 hour'); INSERT INTO scans(id,repo_url) VALUES ('20000000-0000-4000-8000-000000000001','https://github.com/example/legacy');"
+          docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor -c "INSERT INTO auth_sessions(token_hash,account_id,name,expires_at) VALUES ('$owner_hash','github:101','Fixture Owner',now()+interval '1 hour'),('$other_hash','github:102','Fixture Other',now()+interval '1 hour'); INSERT INTO scans(id,repo_url) VALUES ('20000000-0000-4000-8000-000000000001','https://github.com/example/legacy'); INSERT INTO scans(id,repo_url,kind,account_id,status) VALUES ('20000000-0000-4000-8000-000000000002','https://example.com','site','github:101','done');"
           AUDITOR_SMOKE_OWNER_SESSION="$owner" AUDITOR_SMOKE_OTHER_SESSION="$other" node scripts/production-smoke.mjs
           queued="$(docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor -Atc "SELECT count(*) FROM scans s JOIN pgboss.job j USING(id) WHERE s.repo_url='https://github.com/example/disposable-container-smoke' AND s.account_id='github:101' AND s.status='queued' AND j.name='repository-scan'")"
           test "$queued" = 1

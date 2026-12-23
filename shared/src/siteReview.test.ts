@@ -23,7 +23,7 @@ async function setup(paths=['/']){
  const grant=(await scope.create(owner,{domain,paths,confirmed:true}))!;
  const resolve=vi.fn(async()=>[{address:'8.8.8.8',family:4}]);
  const fetchProof=vi.fn(async()=>proof.value);
- const homepage=vi.fn(async()=>({status:200,headers:{'content-type':'text/html','set-cookie':['session=private-value']}}));
+ const homepage=vi.fn(async():Promise<{status:number;headers:{'content-type':string;'set-cookie':string[]};certificateValidTo?:string}>=>({status:200,headers:{'content-type':'text/html','set-cookie':['session=private-value']}}));
  return {grant,proof,scope,resolve,fetchProof,homepage,review:makeSiteReview(q,{resolve,proof:fetchProof,homepage})};
 }
 test('only a pinned HTTPS HEAD to the homepage, never a user-provided path',()=>{
@@ -77,4 +77,35 @@ test('revocation during proof or during response prevents unauthorized review pe
  const y=await setup();
  y.homepage.mockImplementationOnce(async()=>{await y.scope.revoke(owner,y.grant.id);return {status:200,headers:{'content-type':'text/html','set-cookie':[]}};});
  expect(await y.review(owner,y.grant.id)).toBeNull();
+});
+
+test('an imported DAST report is an offline, private terminal report tied to an owned site review',async()=>{
+ const x=await setup();
+ const source=(await x.review(owner,x.grant.id))!;
+ const raw=JSON.stringify({site:[{'@name':'https://example.com',alerts:[{pluginid:'40018',confidence:'2',riskcode:'3',instances:[{uri:'https://example.com/?private=secret',attack:'private-payload'}]}]}]});
+ expect(await q.importDastReport('github:51',source,raw)).toEqual({status:'not-found'});
+ expect(await q.importDastReport(owner,source,raw.replaceAll('example.com','other.com'))).toEqual({status:'invalid'});
+ const result=await q.importDastReport(owner,source,raw);
+ expect(result.status).toBe('created');
+ if(result.status!=='created')throw Error('Expected import');
+ const imported=await q.getOwnedScan(result.id,owner);
+ expect(imported?.scan).toMatchObject({kind:'site',status:'done',repoUrl:'https://example.com'});
+ expect(imported?.findings.map(f=>f.ruleId)).toEqual(expect.arrayContaining(['dast.imported','dast.sql-injection']));
+ expect(JSON.stringify(imported)).not.toMatch(/private-payload|private=secret/);
+ expect(await q.getOwnedScan(result.id,'github:51')).toBeNull();
+ expect(await q.claimScan(result.id)).toBe(false);
+ const empty=await q.importDastReport(owner,source,JSON.stringify({site:[{'@name':'https://example.com',alerts:[]}]}));
+ if(empty.status!=='created')throw Error('Expected empty import');
+ expect((await q.getOwnedScan(empty.id,owner))?.findings.map(f=>f.ruleId)).toEqual(['dast.imported']);
+});
+test('existing homepage response can include a certificate expiry reminder without additional requests',async()=>{
+ const x=await setup();
+ const expiry=new Date(Date.now()+7*86400000).toUTCString();
+ x.homepage.mockResolvedValueOnce({status:200,headers:{'content-type':'text/html','set-cookie':[]},certificateValidTo:expiry});
+ const id=(await x.review(owner,x.grant.id))!;
+ const report=await q.getOwnedScan(id,owner);
+ expect(report?.findings).toEqual(expect.arrayContaining([expect.objectContaining({ruleId:'live.certificate-expiring',severity:'low'})]));
+ expect(JSON.stringify(report)).not.toContain(expiry);
+ expect(x.fetchProof).toHaveBeenCalledTimes(1);
+ expect(x.homepage).toHaveBeenCalledTimes(1);
 });
