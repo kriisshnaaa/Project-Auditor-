@@ -114,3 +114,6 @@ The integrated website workflow consists of owner-bound homepage review, owner-p
 Detailed implementation and acceptance checklist: `docs/superpowers/plans/2026-12-23-website-configuration-review.md`.
 
 Bounded website configuration release verification: all four jobs in Actions run 51345599602 passed; exact tested commit c8756910d1db6a6c21b850a401cf3a98f0a5b829 promoted to main. Local 206 tests passed, 16 optional skips, lint/typecheck/build and standalone HTTP smoke passed. The dedicated website release plan is complete within its stated scope.
+
+### Local release integration review
+See `docs/superpowers/plans/2026-12-23-local-release-review.md`. All 11 API routes/12 HTTP methods and four application page routes reviewed. Authenticated access now applies across environments; missing OAuth config is shown in the workspace, report polling bounded, and consent reset on scope edits. Full local regression 212 passed / 16 optional skips; hosted all four jobs passed (51348273488), main promoted to 87cef8eee36b7e258d6e05b36082c9ebe041832e. Manual local and deployment acceptance remain separate gates.

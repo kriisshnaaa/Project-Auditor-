@@ -4,7 +4,7 @@ Scope: private owner-bound reports, existing website homepage review and offline
 - [x] Repair mismatched anonymous development behavior and login readiness UI; preserve authenticated same-origin mutations, private reports and bounded existing audit scope.
 - [x] Distinguish terminal report access failures from transient errors; bound polling retries.
 - [x] Reconcile local launch documentation, confirm ownership consent is tied to the current scope and write complete route acceptance coverage (interactive consent reset awaits browser QA).
-- [ ] Run focused and regression gates, check production build and isolated localhost route smoke, publish verified checkpoint.
+- [x] Run focused and regression gates, check production build and isolated localhost route smoke, publish verified checkpoint.
 - Real credential, native Windows/WSL and owned-domain acceptance remain manual tests. Public hosting, billing and full production containment are separate gates. Never imply that any unexecuted check passed.
 
 ## Route review inventory
@@ -29,3 +29,9 @@ Scope: private owner-bound reports, existing website homepage review and offline
 | POST /api/site-config-imports | owner evidence form | input bounds and private persistence |
 
 Existing worker startup, recovery and isolation are unchanged; no scanner capability or external target execution was added.
+
+## Verification — 2026-12-23
+- Local full lint, TypeScript, production build and 212 tests passed (16 environment-specific skips).
+- Standalone localhost smoke exercised four page routes and all twelve API methods, with expected unauthenticated/unconfigured denials. No real provider call or external website request.
+- Hosted CI run 51348273488: all four jobs passed, including the expanded actual PostgreSQL-backed production HTTP boundary smoke. Code tree cf7f3a00b4d3daf5a3adf7354c4833b8df6f5688, main promoted to 87cef8eee36b7e258d6e05b36082c9ebe041832e.
+- Remaining acceptance: actual user credentials and callback, Windows/WSL execution, real owned domain, browser interaction (including scope reset and retry UX), and real service/hosting/containment verification. No claim of general production readiness.
