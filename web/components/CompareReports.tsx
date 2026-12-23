@@ -18,7 +18,7 @@ export function CompareReports({scans}:{scans:Scan[]}){
  }
  const options=scans.map(scan=><option key={scan.id} value={scan.id}>{scan.repoUrl} — {scan.createdAt.slice(0,16).replace('T',' ')} ({scan.id.slice(0,8)})</option>);
  return <section className="panel workspace-panel report-actions">
-  <h2>Compare completed reports</h2><p>Compare counts for the same target and report source. A decrease does not establish that an issue was fixed.</p>
+  <h2>Compare completed reports</h2><p>Compare counts for the same target and report source. Coverage and evidence may differ. A decrease does not establish that an issue was fixed. Configuration reviews count owner-declared review items as informational.</p>
   <form className="scope-form" onSubmit={compare}>
    <label htmlFor="compare-before">Earlier report</label>
    <select name="before" id="compare-before" required disabled={busy} value={before} onChange={e=>{setBefore(e.target.value);setResult(null);}}><option value="">Choose report</option>{options}</select>

@@ -1,7 +1,7 @@
 import {isScanId} from './scanId';
 type ImportResult={status:'created';id:string}|{status:'not-found'|'invalid'};
 const json=(body:unknown,status:number)=>Response.json(body,{status,headers:{'cache-control':'no-store'}});
-export async function handleDastImport(request:Request,accountId:string|undefined,save:(account:string,id:string,raw:string)=>Promise<ImportResult>,reserve:()=>Promise<boolean>){
+export async function handleDastImport(request:Request,accountId:string|undefined,save:(account:string,id:string,raw:string)=>Promise<ImportResult>,reserve:()=>Promise<boolean>,format:'ZAP report'|'configuration evidence'='ZAP report'){
  if(!accountId)return json({error:'Sign in to import a report'},401);
  const reader=request.body?.getReader();
  if(!reader)return json({error:'Report required'},400);
@@ -22,6 +22,6 @@ export async function handleDastImport(request:Request,accountId:string|undefine
   if(!await reserve())return json({error:'Import limit reached. Try again later.'},429);
   const result=await save(accountId,body.sourceId,body.report);
   if(result.status==='created')return json({id:result.id},201);
-  return result.status==='not-found'?json({error:'Completed website report not found'},404):json({error:'Invalid or out-of-scope ZAP report'},400);
+  return result.status==='not-found'?json({error:'Completed website report not found'},404):json({error:'Invalid or out-of-scope '+format},400);
  }catch{return json({error:'Report import temporarily unavailable'},503);}
 }

@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {normalizeDastReport} from '../scanners/dastReport.ts';
+import {normalizeSiteConfig} from '../scanners/siteConfig.ts';
 import { and, eq, sql, or, isNull, desc, asc, type SQL } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { scans, findings, llmUsage, llmCache, domainVerifications, oauthFlows, authSessions, scanRateLimits, scopeAuthorizations } from './schema.ts';
@@ -45,6 +46,23 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
         .where(and(eq(findings.id,row.id),eq(findings.scanId,id))).returning({id:findings.id});
       if(!updated)throw new Error('Finding not found in scan');
     }
+  }
+  async function importOwnedSiteReport(accountId:string,sourceId:string,raw:string,format:'dast'|'configuration'):Promise<{status:'created';id:string}|{status:'not-found'|'invalid'}>{
+      if(!validAccount(accountId)||!scopeId(sourceId))return {status:'not-found'};
+      return db.transaction(async tx=>{
+        const [source]=await tx.select({repoUrl:scans.repoUrl}).from(scans)
+          .where(and(eq(scans.id,sourceId),eq(scans.accountId,accountId),eq(scans.kind,'site'),eq(scans.status,'done'))).for('update');
+        if(!source)return {status:'not-found'};
+        const domain=source.repoUrl.slice('https://'.length);
+        if(source.repoUrl!=='https://'+domain||normalizeDomain(domain)!==domain)return {status:'not-found'};
+        const id=randomUUID();
+        let rows:Finding[];
+        try{rows=format==='configuration'?normalizeSiteConfig(raw,{scanId:id,domain}):normalizeDastReport(raw,{scanId:id,domain});}
+        catch{return {status:'invalid'};}
+        await tx.insert(scans).values({id,repoUrl:source.repoUrl,kind:'site',accountId,status:'done'});
+        await tx.insert(findings).values(format==='configuration'?rows:[{scanId:id,scanner:'dast',ruleId:'dast.imported',title:'External ZAP report imported',severity:'info',confidence:1},...rows]);
+        return {status:'created',id};
+      });
   }
   return {
     async consumeScanQuota(principal:string):Promise<boolean>{
@@ -164,23 +182,8 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
         return scan.id;
       });
     },
-    async importDastReport(accountId:string,sourceId:string,raw:string):Promise<{status:'created';id:string}|{status:'not-found'|'invalid'}>{
-      if(!validAccount(accountId)||!scopeId(sourceId))return {status:'not-found'};
-      return db.transaction(async tx=>{
-        const [source]=await tx.select({repoUrl:scans.repoUrl}).from(scans)
-          .where(and(eq(scans.id,sourceId),eq(scans.accountId,accountId),eq(scans.kind,'site'),eq(scans.status,'done'))).for('update');
-        if(!source)return {status:'not-found'};
-        const domain=source.repoUrl.slice('https://'.length);
-        if(source.repoUrl!=='https://'+domain||normalizeDomain(domain)!==domain)return {status:'not-found'};
-        const id=randomUUID();
-        let rows:Finding[];
-        try{rows=normalizeDastReport(raw,{scanId:id,domain});}
-        catch{return {status:'invalid'};}
-        await tx.insert(scans).values({id,repoUrl:source.repoUrl,kind:'site',accountId,status:'done'});
-        await tx.insert(findings).values([{scanId:id,scanner:'dast',ruleId:'dast.imported',title:'External ZAP report imported',severity:'info',confidence:1},...rows]);
-        return {status:'created',id};
-      });
-    },
+    importDastReport:(accountId:string,sourceId:string,raw:string)=>importOwnedSiteReport(accountId,sourceId,raw,'dast'),
+    importSiteConfig:(accountId:string,sourceId:string,raw:string)=>importOwnedSiteReport(accountId,sourceId,raw,'configuration'),
     async createScan(repoUrl: string, options:{kind?:'repo'|'site';accountId?:string}={}): Promise<string> {
       const [scan] = await db.insert(scans).values({ repoUrl,kind:options.kind??'repo',accountId:options.accountId??null }).returning({ id: scans.id });
       if (!scan) throw new Error('Scan insert returned no row');

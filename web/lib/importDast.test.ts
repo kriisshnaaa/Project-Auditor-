@@ -20,3 +20,12 @@ test('invalid or foreign reports fail with a generic message',async()=>{
  expect((await handleDastImport(req(body),'github:1',async()=>({status:'not-found'}),async()=>true)).status).toBe(404);
  expect((await handleDastImport(req(body),'github:1',async()=>({status:'invalid'}),async()=>true)).status).toBe(400);
 });
+test('configuration format uses the same private bounded envelope without exposing submitted content',async()=>{
+ const body={sourceId:id,report:'private content',confirmed:true};
+ const save=vi.fn(async()=>({status:'invalid' as const}));
+ const response=await handleDastImport(req(body),'github:1',save,async()=>true,'configuration evidence');
+ expect(response.status).toBe(400);
+ expect(await response.json()).toEqual({error:'Invalid or out-of-scope configuration evidence'});
+ expect(response.headers.get('cache-control')).toBe('no-store');
+ expect(save).toHaveBeenCalledExactlyOnceWith('github:1',id,'private content');
+});

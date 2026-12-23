@@ -17,3 +17,11 @@ test('rejects mixed providers, targets, incomplete and identical reports',()=>{
   expect(()=>compareReports(a,b)).toThrow('Select two completed reports of the same target and source');
  }
 });
+test('configuration reports compare review counts, not coverage metadata or homepage results',()=>{
+ const marker=issue('site-config.imported','info','site-config');
+ const page=issue('site-config.page','info','site-config');
+ const older=report('a',[marker,page,issue('site-config.cookies','info','site-config')]);
+ const newer=report('b',[marker,page,page]);
+ expect(compareReports(older,newer).find(r=>r.severity==='info')).toMatchObject({before:1,after:0,change:-1});
+ expect(()=>compareReports(older,report('c',[]))).toThrow();
+});

@@ -212,3 +212,11 @@ code {color:#c2ebe1;overflow-wrap:anywhere}
   .severity-grid {grid-template-columns:repeat(5,minmax(0,1fr))}
   .finding-card p {overflow-wrap:anywhere}
 }
+.config-page {min-width:0;border:1px solid var(--border);border-radius:.6rem;padding:1rem;display:grid;gap:.65rem}
+.config-page legend {padding:0 .4rem;font-weight:650}
+.config-control {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:.75rem}
+.config-actions {display:flex;gap:.65rem;flex-wrap:wrap}
+.config-table {overflow-x:auto;margin-top:1rem}
+.config-table table {width:100%;border-collapse:collapse;font-size:.9rem}
+.config-table th,.config-table td {padding:.7rem;text-align:left;border-bottom:1px solid var(--border)}
+@media(max-width:480px){.config-control{grid-template-columns:1fr;gap:.35rem}}

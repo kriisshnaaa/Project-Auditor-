@@ -109,3 +109,24 @@ test('existing homepage response can include a certificate expiry reminder witho
  expect(x.fetchProof).toHaveBeenCalledTimes(1);
  expect(x.homepage).toHaveBeenCalledTimes(1);
 });
+test('configuration review is offline, scoped, private and terminal',async()=>{
+ const x=await setup();
+ const source=(await x.review(owner,x.grant.id))!;
+ const {siteConfigTemplate,siteConfigCoverage}=await import('./scanners/siteConfig.ts');
+ const input=siteConfigTemplate('https://example.com');
+ input.pages.push({...input.pages[0]!,cookies:'review'});
+ const raw=JSON.stringify(input);
+ expect(await q.importSiteConfig('github:51',source,raw)).toEqual({status:'not-found'});
+ expect(await q.importSiteConfig(owner,source,raw.replace('example.com','other.com'))).toEqual({status:'invalid'});
+ const result=await q.importSiteConfig(owner,source,raw);
+ if(result.status!=='created')throw Error('Expected import');
+ const report=await q.getOwnedScan(result.id,owner);
+ expect(report?.scan).toMatchObject({status:'done',kind:'site',repoUrl:'https://example.com'});
+ expect(siteConfigCoverage(report!.findings)).toHaveLength(2);
+ expect(report?.findings).toEqual(expect.arrayContaining([expect.objectContaining({ruleId:'site-config.cookies',file:'Page 2'})]));
+ expect(await q.getVisibleScan(result.id)).toBeNull();
+ expect(await q.getOwnedScan(result.id,'github:51')).toBeNull();
+ expect(await q.claimScan(result.id)).toBe(false);
+ expect(x.homepage).toHaveBeenCalledTimes(1);
+ expect(x.fetchProof).toHaveBeenCalledTimes(1);
+});
