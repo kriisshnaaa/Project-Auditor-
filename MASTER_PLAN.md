@@ -123,3 +123,5 @@ Version 2 configuration import adds automatic evaluation of 12 aggregate criteri
 
 ### Private report lifecycle — 2026-12-23
 Database migration 0008, owner-bound review annotations, terminal report deletion, queued/running repository cancellation, supervisor termination, report filters, accurate cancellation status, and same-origin authenticated mutation routes implemented. Existing evidence and severity preserved. Functional tests and production smoke extended using only disposable data. See `docs/superpowers/plans/2026-12-23-report-lifecycle.md`. This release does not expand external target access, scanner rules or active discovery. Real OAuth and provider billing, Windows/WSL host checks, and production deployment remain separate acceptance requirements.
+
+Private report lifecycle verification: local 227 tests passed, 17 optional/environment-dependent skips, lint/typecheck/production build and standalone HTTP smoke passed. All four hosted jobs in Actions run 51354717905 succeeded; exact tested code commit 52d67615a84605cbc7a23eeaef13f9e49ac1c6dd promoted to main. The scoped report lifecycle checklist is complete.
