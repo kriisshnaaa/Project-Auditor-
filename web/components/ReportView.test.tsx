@@ -84,6 +84,8 @@ test('owner controls distinguish review decisions and active cancellation from c
  const id='cca5f762-c316-4dc9-a5b0-72ca34c9be5f';
  const html=render({scan:{...scan,id},findings:[{...low,reviewStatus:'resolved'}]});
  expect(html).toContain('Marked resolved (not verified)');
+ expect(html).toContain('Review progress');
+ expect(html).toContain('not confirmation of remediation');
  expect(html).toContain('Delete report');
  expect(html).toContain('Search findings');
  expect(html).not.toContain('Cancel scan');

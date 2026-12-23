@@ -228,3 +228,7 @@ code {color:#c2ebe1;overflow-wrap:anywhere}
 .finding-review {display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);font-size:.8rem}
 .finding-review label {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .finding-review select {width:auto;max-width:100%}
+
+.history-filters {display:flex;gap:.75rem;flex-wrap:wrap;margin:.75rem 0}
+.history-filters label {display:flex;flex:1;min-width:8rem;flex-direction:column;gap:.35rem;font-size:.85rem}
+.history-filters select {width:100%;background:var(--surface-raised);color:var(--foreground);border:1px solid var(--border);border-radius:.5rem;padding:.65rem;font:inherit}

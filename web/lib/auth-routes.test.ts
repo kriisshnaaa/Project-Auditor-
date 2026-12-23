@@ -8,13 +8,15 @@ import {POST as scope,DELETE as revoke} from '../app/api/scope/route';
 import {POST as review} from '../app/api/site-reviews/route';
 import {POST as dast} from '../app/api/dast-imports/route';
 import {POST as config} from '../app/api/site-config-imports/route';
+import {POST as revokeAll} from '../app/api/scope/revoke-all/route';
+import {POST as logoutAll} from '../app/api/auth/logout-all/route';
 const id='cca5f762-c316-4dc9-a5b0-72ca34c9be5f';
 const origin='https://auditor.example';
 const alice='a'.repeat(43),bob='b'.repeat(43);
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
-const mocked=vi.hoisted(()=>({getSession:vi.fn(),getScan:vi.fn(),getOwnedScan:vi.fn(),createQueuedScan:vi.fn(),getDomainVerifier:vi.fn(),consumeScanQuota:vi.fn()}));
+const mocked=vi.hoisted(()=>({getSession:vi.fn(),getScan:vi.fn(),getOwnedScan:vi.fn(),createQueuedScan:vi.fn(),getDomainVerifier:vi.fn(),consumeScanQuota:vi.fn(),revokeAllWebsiteAccess:vi.fn(),revokeAccountSessions:vi.fn()}));
 vi.mock('./db',()=>({
- getDatabase:()=>({queries:{getSession:mocked.getSession,consumeScanQuota:mocked.consumeScanQuota}}),
+ getDatabase:()=>({queries:{getSession:mocked.getSession,consumeScanQuota:mocked.consumeScanQuota,revokeAllWebsiteAccess:mocked.revokeAllWebsiteAccess,revokeAccountSessions:mocked.revokeAccountSessions}}),
  getScan:mocked.getScan,getOwnedScan:mocked.getOwnedScan,createQueuedScan:mocked.createQueuedScan,getDomainVerifier:mocked.getDomainVerifier
 }));
 beforeEach(()=>{
@@ -106,5 +108,16 @@ test('report mutations reject missing sessions and foreign origins',async()=>{
   const request=(token?:string,requestOrigin=origin)=>new Request(origin+'/api/scans/'+id,{method,headers:headers(token,requestOrigin),...(method==='PATCH'?{body:'{"action":"cancel"}'}:{})});
   expect((await handler(request(),ctx)).status).toBe(401);
   expect((await handler(request(alice,'https://attacker.example'),ctx)).status).toBe(403);
+ }
+});
+
+test('account-wide revocations require a same-origin session and cannot select another account',async()=>{
+ for(const [handler,path,operation] of [[revokeAll,'/api/scope/revoke-all',mocked.revokeAllWebsiteAccess],[logoutAll,'/api/auth/logout-all',mocked.revokeAccountSessions]] as const){
+  const request=(token?:string,requestOrigin=origin)=>new Request(origin+path,{method:'POST',headers:headers(token,requestOrigin),body:'{"accountId":"github:2"}'});
+  expect((await handler(request())).status).toBe(401);
+  expect((await handler(request(alice,'https://foreign.example'))).status).toBe(403);
+  expect(operation).not.toHaveBeenCalled();
+  expect((await handler(request(alice))).status).toBe(handler===revokeAll?200:303);
+  expect(operation).toHaveBeenCalledExactlyOnceWith('github:1');
  }
 });

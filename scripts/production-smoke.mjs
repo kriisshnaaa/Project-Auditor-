@@ -84,6 +84,10 @@ assert.equal((await read(other,configId)).status,404);
 assert.equal((await read(undefined,configId)).status,404);
 const configHtml=await fetch(base+'/scan/'+configId,{headers:headers(owner),signal:AbortSignal.timeout(10000)});
 assert.equal(configHtml.status,200);
+assert.equal(configHtml.headers.get('x-frame-options'),'DENY');
+assert.equal(configHtml.headers.get('referrer-policy'),'no-referrer');
+assert.match(configHtml.headers.get('cache-control')??'',/no-store/);
+assert.match(configHtml.headers.get('x-robots-tag')??'',/noindex/);
 assert.match(await configHtml.text(),/Owner-reported configuration coverage/);
 console.log('Configuration checklist, scoped persistence, private report and coverage rendering passed.');
 
@@ -141,6 +145,17 @@ for(const [method,path] of [
  assert.equal((await request(other,'https://wrong.example')).status,403,path);
  assert.equal((await request(other)).status,400,path);
 }
+const revokeAll=(session,requestOrigin=origin)=>fetch(base+'/api/scope/revoke-all',{method:'POST',headers:headers(session,requestOrigin),signal:AbortSignal.timeout(10000)});
+assert.equal((await revokeAll()).status,401);
+assert.equal((await revokeAll(other,'https://wrong.example')).status,403);
+assert.equal((await revokeAll(owner)).status,200);
+assert.equal((await read(owner,configId)).status,200);
+const logoutAll=(session,requestOrigin=origin)=>fetch(base+'/api/auth/logout-all',{method:'POST',headers:headers(session,requestOrigin),redirect:'manual',signal:AbortSignal.timeout(10000)});
+assert.equal((await logoutAll()).status,401);
+assert.equal((await logoutAll(other,'https://wrong.example')).status,403);
+assert.equal((await logoutAll(other)).status,303);
+assert.equal((await revokeAll(other)).status,401);
+assert.equal((await read(owner,configId)).status,200);
 const login=await fetch(base+'/api/auth/github',{redirect:'manual',signal:AbortSignal.timeout(10000)});
 assert.equal(login.status,303);
 const loginTarget=new URL(login.headers.get('location'));

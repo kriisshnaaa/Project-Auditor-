@@ -63,6 +63,27 @@ describe.skipIf(!connection)('disposable Compose PostgreSQL integration',()=>{
   await b.revokeScopeAuthorization(owner,grant.id);
   expect(await a.saveSiteReview(owner,grant.id,domain,hash,issues)).toBeNull();
  });
+ test('native sign-in cap and account-wide revocations work across database pools',async()=>{
+  const a=first.queries,b=second.queries;
+  const attempts=await Promise.all(Array.from({length:121},(_,i)=>(i%2?a:b).consumeOAuthStartQuota()));
+  expect(attempts.filter(Boolean)).toHaveLength(120);
+  expect(await b.consumeOAuthStartQuota()).toBe(false);
+  const owner='github:941011',other='github:941012',domain='example.com',hash='9'.repeat(64);
+  await a.putDomainVerification(owner,domain,hash);
+  await b.putDomainVerification(other,domain,hash);
+  const grant=await a.createScopeAuthorization(owner,domain,['/'],hash);
+  const foreign=await b.createScopeAuthorization(other,domain,['/'],hash);
+  expect(grant).not.toBeNull();expect(foreign).not.toBeNull();
+  await a.revokeAllWebsiteAccess(owner);
+  expect(await b.getScopeAuthorization(owner,grant!.id)).toBeNull();
+  expect(await b.getScopeAuthorization(other,foreign!.id)).not.toBeNull();
+  const ownerToken='7'.repeat(64),foreignToken='8'.repeat(64);
+  await a.saveSession(ownerToken,{accountId:owner,name:'Owner'});
+  await b.saveSession(foreignToken,{accountId:other,name:'Other'});
+  await b.revokeAccountSessions(owner);
+  expect(await a.getSession(ownerToken)).toBeUndefined();
+  expect(await a.getSession(foreignToken)).toMatchObject({accountId:other});
+ });
  test('native scan quotas are shared across pools and concurrent attempts',async()=>{
   const requests=await Promise.all(Array.from({length:12},(_,i)=>(i%2?first:second).queries.consumeScanQuota('anon:native')));
   expect(requests.filter(Boolean)).toHaveLength(5);

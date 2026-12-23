@@ -1,7 +1,7 @@
 import {createHash,randomBytes} from 'node:crypto';
 import type {ScanQueries} from '@auditor/shared/db';
 
-type Store=Pick<ScanQueries,'saveOAuthFlow'|'consumeOAuthFlow'|'saveSession'|'getSession'|'revokeSession'>;
+type Store=Pick<ScanQueries,'consumeOAuthStartQuota'|'saveOAuthFlow'|'consumeOAuthFlow'|'saveSession'|'getSession'|'revokeSession'|'revokeAccountSessions'>;
 type Config={origin:string;clientId:string;clientSecret:string};
 const token=()=>randomBytes(32).toString('base64url');
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -49,6 +49,7 @@ export function makeAuth(store:Store,config:Config,transport:typeof fetch=fetch)
   user,sameOrigin,
   async start(){
    try{
+    if(!await store.consumeOAuthStartQuota())return error(429,'Sign-in is temporarily rate limited. Try again later.');
     const state=token(),verifier=token();
     await store.saveOAuthFlow(hash(state),hash(verifier));
     const url=new URL('https://github.com/login/oauth/authorize');
@@ -72,6 +73,15 @@ export function makeAuth(store:Store,config:Config,transport:typeof fetch=fetch)
     const session=token();await store.saveSession(hash(session),{accountId:'github:'+profile.id,name});
     return redirect(config.origin+'/dashboard',[cookie(flowName,'',0),cookie(sessionName,session,604800)]);
    }catch{return error(503,'Sign-in temporarily unavailable');}
+  },
+  async logoutAll(request:Request){
+   if(!sameOrigin(request))return error(403,'Invalid request origin');
+   try{
+    const current=await user(request);
+    if(!current)return error(401,'Authentication required');
+    await store.revokeAccountSessions(current.accountId);
+    return redirect(config.origin+'/',[cookie(sessionName,'',0),cookie(flowName,'',0)]);
+   }catch{return error(503,'Sign-out temporarily unavailable');}
   },
   async logout(request:Request){
    if(!sameOrigin(request))return error(403,'Invalid request origin');

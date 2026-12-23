@@ -28,6 +28,9 @@ test('signed-in workspace renders only the owner data and authorization controls
  expect(html).toContain('Welcome, Sample User');
  expect(html).toContain('href="/scan/fixture-report"');
  expect(html).toContain('Website authorization');
+ expect(html).toContain('Revoke all website access');
+ expect(html).toContain('Sign out all devices');
+ expect(html).toContain('Showing 1 of 1 recent reports');
  expect(html).toContain('review security headers on the HTTPS homepage');
 });
 test('history comparison offers existing completed report choices',async()=>{

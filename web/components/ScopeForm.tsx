@@ -59,6 +59,10 @@ export function ScopeForm(){
    <div className="input-row"><input id="revoke-scope-id" value={revokeId} onChange={event=>setRevokeId(event.target.value)} required disabled={busy}/>
    <button disabled={busy} type="submit">Revoke</button></div>
   </form>
+  <div className="scope-step">
+   <h3>Revoke all website access</h3><p>Invalidate every saved website proof and authorization in your account. Existing reports will remain.</p>
+   <button className="button secondary" type="button" disabled={busy} onClick={()=>{if(window.confirm('Revoke all website authorizations and ownership proofs?'))void action(async()=>{await api('/api/scope/revoke-all','POST',{});setChallenge(null);setGrant(null);setRevokeId('');setConfirmed(false);setMessage('All website proofs and authorizations revoked. Previous reports are retained.');});}}>Revoke all website access</button>
+  </div>
   {message&&<p role="status">{message}</p>}
  </section>;
 }

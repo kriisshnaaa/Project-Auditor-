@@ -5,6 +5,8 @@ import {Shell, Shield} from '../../components/ui/Shell';
 import {ScopeForm} from '../../components/ScopeForm';
 import {ScanForm} from '../../components/ScanForm';
 import {CompareReports} from '../../components/CompareReports';
+import {RecentReports} from '../../components/RecentReports';
+import {AccountSecurity} from '../../components/AccountSecurity';
 
 export const dynamic='force-dynamic';
 export default async function Dashboard(){
@@ -24,9 +26,10 @@ export default async function Dashboard(){
     </section>
     <div className="workspace-grid">
       <section className="panel workspace-panel" id="new-scan"><p className="eyebrow">REPOSITORY AUDIT</p><h2>Start a new audit</h2><p>Enter a public GitHub repository to inspect.</p><ScanForm/></section>
-      <section className="panel workspace-panel"><h2>Recent audits</h2>{scans.length?<ul className="scan-history">{scans.map(scan=><li key={scan.id}><a href={'/scan/'+scan.id}>{scan.repoUrl.replace('https://github.com/','')}</a><span className={'status '+scan.status}>{scan.status==='done'?'Complete':scan.status==='failed'&&scan.error==='Cancelled by owner'?'Cancelled':scan.status==='running'&&scan.cancelRequested?'Cancelling':scan.status}</span><time dateTime={scan.createdAt}>{scan.createdAt.slice(0,10)}</time></li>)}</ul>:<div className="empty-state"><span className="empty-symbol" aria-hidden="true">▤</span><h3>No audits yet</h3><p>Start a repository audit or verified website review to see a report here.</p></div>}</section>
+      <RecentReports scans={scans}/>
     </div>
     <ScopeForm/>
+    <AccountSecurity/>
     {completed>=2&&<CompareReports scans={scans.filter(scan=>scan.status==='done')}/>}
   </Shell>;
  }catch{return <Shell active="dashboard"><section className="panel workspace-panel"><h1>Workspace unavailable</h1><p role="alert">Please try again in a moment.</p><a className="button secondary" href="/">Return home</a></section></Shell>;}

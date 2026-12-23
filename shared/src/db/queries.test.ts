@@ -15,7 +15,7 @@ let ageScan:(id:string)=>Promise<void>;
 beforeAll(async () => {
   const initial = await readFile(new URL('../../migrations/0001_scans.sql', import.meta.url), 'utf8');
   const legacyInsert="INSERT INTO scans (id,repo_url) VALUES ('"+legacyId+"','https://github.com/example/legacy');";
-  const migration = initial + "\n" + legacyInsert + "\n" + await readFile(new URL('../../migrations/0004_scan_ownership.sql', import.meta.url), 'utf8') + '\n' + await readFile(new URL('../../migrations/0005_auth.sql', import.meta.url), 'utf8') + '\n' + await readFile(new URL('../../migrations/0008_report_lifecycle.sql', import.meta.url), 'utf8');
+  const migration = initial + "\n" + legacyInsert + "\n" + await readFile(new URL('../../migrations/0004_scan_ownership.sql', import.meta.url), 'utf8') + '\n' + await readFile(new URL('../../migrations/0005_auth.sql', import.meta.url), 'utf8') + '\n' + await readFile(new URL('../../migrations/0006_rate_limits.sql', import.meta.url), 'utf8') + '\n' + await readFile(new URL('../../migrations/0008_report_lifecycle.sql', import.meta.url), 'utf8');
   const testUrl = process.env.AUDITOR_TEST_DATABASE_URL;
   if (testUrl) {
     // Use only a disposable, empty test database. Migration refuses preexisting tables.
@@ -221,4 +221,22 @@ test('owner cancellation cannot be bypassed by a later claim or late running wri
  expect(await q.finishRunningRepoScan(running,'done')).toBe(true);
  expect((await q.getOwnedScan(running,owner))?.scan).toMatchObject({status:'failed',error:'Cancelled by owner'});
  expect(await q.deleteOwnedReport(owner,running)).toBe('updated');
+});
+
+test('OAuth initiation is capped independently of report submission quotas',async()=>{
+ const allowed=await Promise.all(Array.from({length:121},()=>q.consumeOAuthStartQuota()));
+ expect(allowed.filter(Boolean)).toHaveLength(120);
+ expect(await q.consumeOAuthStartQuota()).toBe(false);
+ expect(await q.consumeScanQuota('account:oauth-quota-fixture')).toBe(true);
+});
+test('account session revocation preserves other accounts',async()=>{
+ const owner='github:941001',other='github:941002';
+ const [first,second,foreign]=['a','b','c'].map(c=>c.repeat(64));
+ await q.saveSession(first!,{accountId:owner,name:'Owner'});
+ await q.saveSession(second!,{accountId:owner,name:'Owner'});
+ await q.saveSession(foreign!,{accountId:other,name:'Other'});
+ await q.revokeAccountSessions(owner);
+ expect(await q.getSession(first!)).toBeUndefined();
+ expect(await q.getSession(second!)).toBeUndefined();
+ expect(await q.getSession(foreign!)).toEqual({accountId:other,name:'Other'});
 });

@@ -88,6 +88,17 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
         });
       }catch(error){if(error===exhausted)return false;throw error;}
     },
+    async consumeOAuthStartQuota():Promise<boolean>{
+      // Separate from scan quotas; bound unauthenticated flow creation across web instances.
+      const expired=sql`${scanRateLimits.expiresAt} <= CURRENT_TIMESTAMP`;
+      const expiresAt=sql`CURRENT_TIMESTAMP + interval '10 minutes'`;
+      const [row]=await db.insert(scanRateLimits).values({scope:'oauth:start',attempts:1,expiresAt}).onConflictDoUpdate({
+        target:scanRateLimits.scope,
+        set:{attempts:sql`CASE WHEN ${expired} THEN 1 ELSE ${scanRateLimits.attempts}+1 END`,expiresAt:sql`CASE WHEN ${expired} THEN ${expiresAt} ELSE ${scanRateLimits.expiresAt} END`},
+        setWhere:sql`${expired} OR ${scanRateLimits.attempts}<120`,
+      }).returning({scope:scanRateLimits.scope});
+      return Boolean(row);
+    },
     async saveOAuthFlow(stateHash:string,verifierHash:string){
       await db.delete(oauthFlows).where(sql`${oauthFlows.expiresAt} <= CURRENT_TIMESTAMP`);
       await db.insert(oauthFlows).values({stateHash,verifierHash,expiresAt:sql`CURRENT_TIMESTAMP + interval '10 minutes'`});
@@ -106,6 +117,16 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
       return row;
     },
     async revokeSession(tokenHash:string){await db.delete(authSessions).where(eq(authSessions.tokenHash,tokenHash));},
+    async revokeAccountSessions(accountId:string):Promise<void>{
+      if(!validAccount(accountId))throw new Error('Invalid account');
+      await db.delete(authSessions).where(eq(authSessions.accountId,accountId));
+    },
+    async revokeAllWebsiteAccess(accountId:string):Promise<void>{
+      if(!validAccount(accountId))throw new Error('Invalid account');
+      // Removing proof records atomically cascades to their scope grants.
+      // Reports have no dependency on proof records and remain private and intact.
+      await db.delete(domainVerifications).where(eq(domainVerifications.accountId,accountId));
+    },
     async putDomainVerification(accountId:string,domain:string,tokenHash:string){
       const expiresAt=sql`CURRENT_TIMESTAMP + interval '24 hours'`;
       const [row]=await db.insert(domainVerifications).values({accountId,domain,tokenHash,expiresAt})

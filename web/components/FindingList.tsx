@@ -32,8 +32,10 @@ export function FindingList({findings,scanId,terminal,configuration}:{findings:F
  const query=search.trim().toLowerCase();
  const visible=findings.filter(finding=>(severity==='all'||finding.severity===severity)&&(review==='all'||current(finding)===review)&&(!query||finding.title.toLowerCase().includes(query)));
  const editable=terminal&&isScanId(scanId);
+ const decisions=FINDING_REVIEW_STATUSES.map(status=>({status,count:findings.filter(finding=>current(finding)===status).length}));
  if(!findings.length)return null;
  return <>
+  {editable&&<section className="panel report-summary" aria-label="Owner review summary"><h2>Review progress</h2><p className="muted">Owner review decisions, not confirmation of remediation.</p><div className="severity-grid">{decisions.map(({status,count})=><div key={status} className="severity-tile"><span>{reviewLabels[status]}</span><strong>{count}</strong></div>)}</div></section>}
   <section className="panel finding-filters no-print" aria-label="Filter findings">
    <label>Search findings<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by title"/></label>
    <label>Severity<select value={severity} onChange={e=>setSeverity(e.target.value)}><option value="all">All severities</option>{severityOrder.map(value=><option key={value} value={value}>{value}</option>)}</select></label>

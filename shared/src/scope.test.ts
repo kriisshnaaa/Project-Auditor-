@@ -51,3 +51,17 @@ test('rotation or database-clock expiry invalidates a persisted scope',async()=>
  await engine.query("UPDATE scope_authorizations SET expires_at=now()-interval '1 second' WHERE id=$1",[active!.id]);
  expect(await service.check(owner,active!.id,domain,'/docs')).toBe(false);
 });
+
+test('revoke all website access atomically invalidates proofs and grants for only one account',async()=>{
+ const a='github:revoke-all-a',b='github:revoke-all-b',domain='example.com',hash='d'.repeat(64);
+ for(const account of [a,b])await q.putDomainVerification(account,domain,hash);
+ const grantA=await q.createScopeAuthorization(a,domain,['/'],hash);
+ const grantB=await q.createScopeAuthorization(b,domain,['/'],hash);
+ expect(grantA).not.toBeNull();expect(grantB).not.toBeNull();
+ await q.revokeAllWebsiteAccess(a);
+ expect(await q.getDomainVerification(a,domain)).toBeUndefined();
+ expect(await q.getScopeAuthorization(a,grantA!.id)).toBeNull();
+ expect(await q.createScopeAuthorization(a,domain,['/'],hash)).toBeNull();
+ expect(await q.getScopeAuthorization(b,grantB!.id)).not.toBeNull();
+ await q.revokeAllWebsiteAccess(a);
+});

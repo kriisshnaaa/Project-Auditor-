@@ -6,6 +6,8 @@ export function authService(){
  const config=readConfig(process.env);
  // Lazy store: the public overview and sample still work without configured OAuth.
  return config?makeAuth({
+  consumeOAuthStartQuota:()=>getDatabase().queries.consumeOAuthStartQuota(),
+  revokeAccountSessions:(...args)=>getDatabase().queries.revokeAccountSessions(...args),
   saveOAuthFlow:(...args)=>getDatabase().queries.saveOAuthFlow(...args),
   consumeOAuthFlow:(...args)=>getDatabase().queries.consumeOAuthFlow(...args),
   saveSession:(...args)=>getDatabase().queries.saveSession(...args),
