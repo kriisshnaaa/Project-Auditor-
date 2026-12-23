@@ -193,3 +193,7 @@ Record commands, outcome, real vs mock, and limitations. Never infer success fro
 - Focused red/green changes for private development submission/read, website mutation boundary, OAuth configuration readiness, report response handling and signed-in report UI. Lint/typecheck/build and 212 tests passed; 16 environment-specific skips.
 - Standalone local HTTP contract checks: four pages and all twelve API methods returned expected public, private or unconfigured statuses. Hosted run 51348273488 all four jobs passed, including actual PostgreSQL/production container, fixture OAuth redirect (no exchange), callback rejection, mutation denial, logout revocation and private report persistence. Main fast-forwarded and read back at 87cef8eee36b7e258d6e05b36082c9ebe041832e.
 - No live GitHub OAuth, authorized external site, Windows/WSL manual runtime or public deployment tested.
+
+### 2026-12-23 — Offline owner measurement review
+- Full local check: 219 tests passed / 16 runtime-specific skips, lint, TypeScript, production build and anonymous-denial standalone HTTP smoke succeeded. Reviewed v2 invalid/foreign inputs, unknown and inapplicable counts, private terminal persistence, distinct provenance and same-source comparison.
+- Hosted run 51351872136: verify 158649310427, native-db 158649310385, production-web 158649310623 and isolated fixture 158649309899 passed. Main promoted and verified at fd206fd472279c58ce5706f48d73475c0b8016b9. No external site traffic or live provider sign-in.
