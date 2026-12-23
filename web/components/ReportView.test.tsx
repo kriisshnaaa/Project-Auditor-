@@ -60,3 +60,22 @@ test('persisted terminal report shows its timestamp and a print/PDF action',()=>
  expect(html).toContain('2026-12-23');
  expect(render({scan:{...scan,status:'running'},findings:[]})).not.toContain('Print / Save as PDF');
 });
+test('owner measurement report is distinct from manual declarations, with coverage not a vulnerability score',()=>{
+ const evidence={...low,scanner:'site-evidence',severity:'info' as const};
+ const html=render({scan:{...scan,kind:'site',repoUrl:'https://example.com'},findings:[
+  {...evidence,ruleId:'site-evidence.imported'},
+  {...evidence,id:'page-1',ruleId:'site-evidence.page',evidence:'{"page":1,"pass":3,"review":2,"unknown":6,"na":1}'},
+  {...evidence,id:'item',ruleId:'site-evidence.sessionCookies',title:'Session cookie policy coverage — review recommended',file:'Page 1'},
+ ]});
+ expect(html).toContain('Owner measurement review');
+ expect(html).toContain('5 evaluated controls');
+ expect(html).toContain('6 not checked');
+ expect(html).toContain('not a security score');
+ expect(html).not.toContain('Website homepage review');
+ expect(html).not.toContain('Owner confirmed');
+});
+test('completed homepage provides a distinct measurement upload with a template',()=>{
+ const html=render({scan:{...scan,id:'cca5f762-c316-4dc9-a5b0-72ca34c9be5f',kind:'site',repoUrl:'https://example.com'},findings:[]});
+ expect(html).toContain('Import owner measurement snapshot');
+ expect(html).toContain('Download measurement template');
+});

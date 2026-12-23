@@ -117,3 +117,6 @@ Bounded website configuration release verification: all four jobs in Actions run
 
 ### Local release integration review
 See `docs/superpowers/plans/2026-12-23-local-release-review.md`. All 11 API routes/12 HTTP methods and four application page routes reviewed. Authenticated access now applies across environments; missing OAuth config is shown in the workspace, report polling bounded, and consent reset on scope edits. Full local regression 212 passed / 16 optional skips; hosted all four jobs passed (51348273488), main promoted to 87cef8eee36b7e258d6e05b36082c9ebe041832e. Manual local and deployment acceptance remain separate gates.
+
+### Offline owner measurement evidence
+Version 2 configuration import adds automatic evaluation of 12 aggregate criteria per numbered page and distinct measurement provenance without new network requests, scanner jobs or database migration. See `docs/superpowers/plans/2026-12-23-offline-measurements.md`. Manual configuration declarations remain v1; source-specific history comparison separates the formats. No connection to external crawling or active DAST. Real-service acceptance and public deployment are separate gates.

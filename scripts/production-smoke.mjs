@@ -87,6 +87,26 @@ assert.equal(configHtml.status,200);
 assert.match(await configHtml.text(),/Owner-reported configuration coverage/);
 console.log('Configuration checklist, scoped persistence, private report and coverage rendering passed.');
 
+// Version 2 owner aggregate snapshot; no target requests or raw HTML.
+const measured={httpsEnforced:true,certificateDaysRemaining:14,tlsPolicyReviewed:null,responsePolicyReviewed:null,sessionCookies:null,insecureResources:0,sensitiveForms:null,resourceIntegrity:null,dependencyReview:null,crossOriginPolicyReviewed:null,scriptReview:null,linkReview:null};
+const measurementBody={sourceId,confirmed:true,report:JSON.stringify({version:2,origin:'https://example.com',pages:[measured,{...measured,certificateDaysRemaining:90}]})};
+const measurementCreated=await configUpload(owner,origin,measurementBody);
+assert.equal(measurementCreated.status,201);
+const measurementId=(await measurementCreated.json()).id;
+const measurementResult=await read(owner,measurementId);
+assert.equal(measurementResult.status,200);
+const measurementReport=await measurementResult.json();
+assert.equal(measurementReport.scan.status,'done');
+assert.equal(measurementReport.findings.filter(row=>row.ruleId==='site-evidence.page').length,2);
+assert.equal(measurementReport.findings.filter(row=>row.ruleId==='site-evidence.certificateDaysRemaining').length,1);
+assert.equal((await read(other,measurementId)).status,404);
+assert.equal((await read(undefined,measurementId)).status,404);
+const measurementHtml=await fetch(base+'/scan/'+measurementId,{headers:headers(owner),signal:AbortSignal.timeout(10000)});
+assert.equal(measurementHtml.status,200);
+assert.match(await measurementHtml.text(),/Owner measurement review/);
+assert.match(await (await fetch(base+'/scan/'+sourceId,{headers:headers(owner),signal:AbortSignal.timeout(10000)})).text(),/Download measurement template/);
+console.log('Owner-supplied version 2 measurement import, report provenance and private coverage rendering passed.');
+
 // Remaining route contracts: fixed synthetic inputs, no provider exchange or website contact.
 for(const [method,path] of [
  ['POST','/api/verify'],['POST','/api/verify/check'],['POST','/api/scope'],['DELETE','/api/scope'],

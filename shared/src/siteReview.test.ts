@@ -130,3 +130,23 @@ test('configuration review is offline, scoped, private and terminal',async()=>{
  expect(x.homepage).toHaveBeenCalledTimes(1);
  expect(x.fetchProof).toHaveBeenCalledTimes(1);
 });
+test('v2 owner measurement snapshot uses the same private terminal transaction without extra requests',async()=>{
+ const x=await setup();
+ const source=(await x.review(owner,x.grant.id))!;
+ const {siteEvidenceTemplate}=await import('./scanners/siteEvidence.ts');
+ const template=siteEvidenceTemplate('https://example.com');
+ const page={...template.pages[0],insecureResources:2};
+ const raw=JSON.stringify({...template,pages:[template.pages[0],page]});
+ expect(await q.importSiteConfig('github:51',source,raw)).toEqual({status:'not-found'});
+ expect(await q.importSiteConfig(owner,source,raw.replace('example.com','other.com'))).toEqual({status:'invalid'});
+ const result=await q.importSiteConfig(owner,source,raw);
+ if(result.status!=='created')throw Error('Expected import');
+ const report=await q.getOwnedScan(result.id,owner);
+ expect(report?.scan).toMatchObject({status:'done',kind:'site'});
+ expect(report?.findings).toEqual(expect.arrayContaining([expect.objectContaining({ruleId:'site-evidence.insecureResources',file:'Page 2'})]));
+ expect(await q.getVisibleScan(result.id)).toBeNull();
+ expect(await q.getOwnedScan(result.id,'github:51')).toBeNull();
+ expect(await q.claimScan(result.id)).toBe(false);
+ expect(x.homepage).toHaveBeenCalledTimes(1);
+ expect(x.fetchProof).toHaveBeenCalledTimes(1);
+});

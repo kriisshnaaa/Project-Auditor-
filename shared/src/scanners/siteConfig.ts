@@ -1,4 +1,5 @@
 import type {Finding} from '../types.ts';
+import {normalizeSiteEvidence,SITE_EVIDENCE_CONTROLS} from './siteEvidence.ts';
 
 export const SITE_CONFIG_CONTROLS=[
  ['https','HTTPS configuration','Review HTTPS enforcement and certificate renewal settings.'],
@@ -23,10 +24,11 @@ const keys=SITE_CONFIG_CONTROLS.map(c=>c[0]);
 export function siteConfigTemplate(origin:string){
  return {version:1,origin,pages:[Object.fromEntries(keys.map(key=>[key,'unknown'])) as Page]};
 }
-export const isReportMetadata=(ruleId:string)=>['dast.imported','site-config.imported','site-config.page'].includes(ruleId);
+export const isReportMetadata=(ruleId:string)=>['dast.imported','site-config.imported','site-config.page','site-evidence.imported','site-evidence.page'].includes(ruleId);
 export function normalizeSiteConfig(raw:string,{scanId,domain}:{scanId:string;domain:string}):Finding[]{
  if(new TextEncoder().encode(raw).length>1024*1024)throw Error('Evidence size limit');
  const input:unknown=JSON.parse(raw);
+ if(isRecord(input)&&input.version===2)return normalizeSiteEvidence(input,{scanId,domain});
  if(!exact(input,['version','origin','pages'])||input.version!==1||input.origin!=='https://'+domain||!Array.isArray(input.pages)||input.pages.length<1||input.pages.length>20)throw Error('Invalid configuration evidence');
  const rows:Finding[]=[];
  const add=(fields:Omit<Finding,'id'|'scanId'|'scanner'|'confidence'>)=>rows.push({id:crypto.randomUUID(),scanId,scanner:'site-config',confidence:1,...fields});
@@ -46,12 +48,16 @@ export function normalizeSiteConfig(raw:string,{scanId,domain}:{scanId:string;do
 }
 export function siteConfigCoverage(rows:Finding[]):SiteConfigCoverage[]{
  const results:SiteConfigCoverage[]=[];
- for(const row of rows.filter(r=>r.ruleId==='site-config.page')){
+ const measurements=rows.some(r=>r.ruleId==='site-evidence.imported'||r.ruleId==='site-evidence.page');
+ if(measurements&&rows.some(r=>r.ruleId==='site-config.imported'||r.ruleId==='site-config.page'))return [];
+ const total=measurements?SITE_EVIDENCE_CONTROLS.length:SITE_CONFIG_CONTROLS.length;
+ const pageRule=measurements?'site-evidence.page':'site-config.page';
+ for(const row of rows.filter(r=>r.ruleId===pageRule)){
   try{
    const value:unknown=JSON.parse(row.evidence??'');
    if(!exact(value,['page',...outcomes]))return [];
    const counts=outcomes.map(key=>value[key]);
-   if(typeof value.page!=='number'||!Number.isInteger(value.page)||value.page<1||value.page>20||counts.some(n=>typeof n!=='number'||!Number.isInteger(n)||n<0||n>SITE_CONFIG_CONTROLS.length)||counts.reduce<number>((sum,n)=>sum+(n as number),0)!==SITE_CONFIG_CONTROLS.length)return [];
+   if(typeof value.page!=='number'||!Number.isInteger(value.page)||value.page<1||value.page>20||counts.some(n=>typeof n!=='number'||!Number.isInteger(n)||n<0||n>total)||counts.reduce<number>((sum,n)=>sum+(n as number),0)!==total)return [];
    results.push(value as SiteConfigCoverage);
   }catch{return [];}
  }

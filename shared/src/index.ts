@@ -7,3 +7,5 @@ export { ScannerToolError } from './scannerError.ts';
 
 export { explainFindings, type Complete } from './llm/explain.ts';
 export {isReportMetadata,siteConfigCoverage,siteConfigTemplate,SITE_CONFIG_CONTROLS,type SiteConfigCoverage} from './scanners/siteConfig.ts';
+
+export {siteEvidenceTemplate,SITE_EVIDENCE_CONTROLS} from './scanners/siteEvidence.ts';

@@ -25,3 +25,12 @@ test('configuration reports compare review counts, not coverage metadata or home
  expect(compareReports(older,newer).find(r=>r.severity==='info')).toMatchObject({before:1,after:0,change:-1});
  expect(()=>compareReports(older,report('c',[]))).toThrow();
 });
+test('measurement reports compare only with other measurement reports, excluding coverage markers',()=>{
+ const marker=issue('site-evidence.imported','info','site-evidence');
+ const page=issue('site-evidence.page','info','site-evidence');
+ const older=report('a',[marker,page,issue('site-evidence.sessionCookies','info','site-evidence')]);
+ const newer=report('b',[marker,page]);
+ expect(compareReports(older,newer).find(r=>r.severity==='info')).toMatchObject({before:1,after:0,change:-1});
+ expect(()=>compareReports(older,report('c',[]))).toThrow();
+ expect(()=>compareReports(older,report('d',[issue('site-config.imported','info','site-config')]))).toThrow();
+});

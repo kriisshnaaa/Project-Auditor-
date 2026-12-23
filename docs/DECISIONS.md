@@ -46,3 +46,6 @@ Use a bounded self-reported checklist for multi-page evidence rather than extern
 
 ### 2026-12-23 — Local acceptance review
 Require a trusted account for repository submissions and all report retrievals regardless of NODE_ENV; legacy unowned reports stay inaccessible through web routes. Keep local HTTP OAuth development-only and bind the development web listener to loopback. The unauthenticated overview and sample remain available, with audit submission In the signed-in workspace. Report polling now distinguishes terminal authorization/access failures from transient outages, pauses repeated failures and exposes a manual retry. No expansion of website or repository analysis scope.
+
+### 2026-12-23 — Bounded measurement snapshot
+Extend the existing owned site configuration import to a distinct version 2. Only fixed aggregate measurements and owner policy-review flags are accepted; no URLs beyond the exact existing origin, raw page content or credentials. Derived review reminders are informational and only summary counts are retained. Keep provenance separate from version 1 manual outcomes; coverage is not security assurance. No crawler integration, new outbound operation or worker execution.
