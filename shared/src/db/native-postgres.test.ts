@@ -84,6 +84,27 @@ describe.skipIf(!connection)('disposable Compose PostgreSQL integration',()=>{
   expect(await a.getScan(stale)).toMatchObject({scan:{status:'failed'},findings:[row]});
   expect(await b.finishRunningRepoScan(fresh,'done')).toBe(true);
  });
+ test('native report lifecycle is durable across pools and blocks late completion',async()=>{
+  const a=first.queries,b=second.queries,owner='github:lifecycle';
+  const id=await a.createScan('https://github.com/example/lifecycle',{accountId:owner});
+  expect(await a.claimScan(id)).toBe(true);
+  const finding={id:randomUUID(),scanId:id,scanner:'fixture',ruleId:'fixture',severity:'info' as const,title:'Synthetic review item',confidence:1};
+  await a.addRunningRepoFindings(id,[finding]);
+  expect(await b.requestOwnedCancellation('github:other',id)).toBe('not-found');
+  expect(await b.setOwnedFindingReview(owner,id,finding.id,'resolved')).toBe('conflict');
+  expect(await b.requestOwnedCancellation(owner,id)).toBe('updated');
+  expect(await a.isRepoCancellationRequested(id)).toBe(true);
+  await expect(a.addRunningRepoFindings(id,[{...finding,id:randomUUID()}])).rejects.toThrow('Scan is no longer running');
+  expect(await a.finishRunningRepoScan(id,'done')).toBe(true);
+  expect(await b.getOwnedScan(id,owner)).toMatchObject({scan:{status:'failed',cancelRequested:true,error:'Cancelled by owner'}});
+  expect(await b.setOwnedFindingReview(owner,id,finding.id,'resolved')).toBe('updated');
+  expect(await a.getOwnedScan(id,owner)).toMatchObject({findings:[{...finding,reviewStatus:'resolved'}]});
+  expect(await b.deleteOwnedReport('github:other',id)).toBe('not-found');
+  expect(await b.deleteOwnedReport(owner,id)).toBe('updated');
+  expect(await a.getScan(id)).toBeNull();
+  const remaining=await pool.query('SELECT id FROM findings WHERE scan_id=$1',[id]);
+  expect(remaining.rowCount).toBe(0);
+ });
  test('transactional queue submission and native worker claim round trip',async()=>{
   const producer=await openQueue(connection!,'producer');
   try{

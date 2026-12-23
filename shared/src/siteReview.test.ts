@@ -10,7 +10,7 @@ import {makeSiteReview,homepageRequestOptions} from './siteReview';
 let db:PGlite,q:ScanQueries;
 beforeAll(async()=>{
  db=new PGlite();
- for(const file of ['0001_scans.sql','0003_domain_verifications.sql','0004_scan_ownership.sql','0007_scope_authorizations.sql'])await db.exec(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ for(const file of ['0001_scans.sql','0003_domain_verifications.sql','0004_scan_ownership.sql','0007_scope_authorizations.sql','0008_report_lifecycle.sql'])await db.exec(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
  q=createQueries(drizzle(db));
 },30000);
 afterAll(async()=>db?.close());

@@ -1,6 +1,10 @@
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 export type ScanStatus = 'queued' | 'running' | 'done' | 'failed';
 
+export const FINDING_REVIEW_STATUSES=['open','resolved','false-positive','accepted-risk'] as const;
+export type FindingReviewStatus=typeof FINDING_REVIEW_STATUSES[number];
+export type ReportMutationResult='updated'|'not-found'|'conflict';
+
 export interface Finding {
   id: string;
   scanId: string;
@@ -14,6 +18,7 @@ export interface Finding {
   explanation?: string;
   fix?: string;
   confidence: number;
+  reviewStatus?: FindingReviewStatus;
 }
 
 export interface ScanContext {
@@ -33,6 +38,7 @@ export interface Scan {
   repoUrl: string;
   kind?: 'repo' | 'site';
   status: ScanStatus;
+  cancelRequested?: boolean;
   error: string | null;
   createdAt: string;
   updatedAt: string;

@@ -107,6 +107,31 @@ assert.match(await measurementHtml.text(),/Owner measurement review/);
 assert.match(await (await fetch(base+'/scan/'+sourceId,{headers:headers(owner),signal:AbortSignal.timeout(10000)})).text(),/Download measurement template/);
 console.log('Owner-supplied version 2 measurement import, report provenance and private coverage rendering passed.');
 
+// Private report lifecycle; only synthetic local records.
+const mutate=(session,scanId,body,requestOrigin=origin)=>fetch(base+'/api/scans/'+scanId,{method:body?'PATCH':'DELETE',headers:headers(session,requestOrigin),...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(10000)});
+const findingId=measurementReport.findings.find(row=>row.ruleId==='site-evidence.certificateDaysRemaining').id;
+const decision={action:'review',findingId,reviewStatus:'resolved'};
+assert.equal((await mutate(undefined,measurementId,decision)).status,401);
+assert.equal((await mutate(other,measurementId,decision)).status,404);
+assert.equal((await mutate(owner,measurementId,decision,'https://wrong.example')).status,403);
+assert.equal((await mutate(owner,measurementId,decision)).status,200);
+assert.equal((await (await read(owner,measurementId)).json()).findings.find(row=>row.id===findingId).reviewStatus,'resolved');
+assert.match(await (await fetch(base+'/scan/'+measurementId,{headers:headers(owner)})).text(),/Marked resolved \(not verified\)/);
+assert.equal((await mutate(owner,id,null)).status,409);
+assert.equal((await mutate(other,importedId,null)).status,404);
+assert.equal((await mutate(owner,importedId,null)).status,200);
+assert.equal((await read(owner,importedId)).status,404);
+const cancellable=await submit({repoUrl:'https://github.com/example/disposable-cancel-fixture'},owner);
+assert.equal(cancellable.status,201);
+const cancelId=(await cancellable.json()).id;
+assert.equal((await mutate(other,cancelId,{action:'cancel'})).status,404);
+assert.equal((await mutate(owner,cancelId,{action:'cancel'})).status,200);
+const cancelled=(await (await read(owner,cancelId)).json()).scan;
+assert.equal(cancelled.status,'failed');
+assert.equal(cancelled.error,'Cancelled by owner');
+assert.equal(cancelled.cancelRequested,true);
+console.log('Private review updates, deletion, queued cancellation and access control passed.');
+
 // Remaining route contracts: fixed synthetic inputs, no provider exchange or website contact.
 for(const [method,path] of [
  ['POST','/api/verify'],['POST','/api/verify/check'],['POST','/api/scope'],['DELETE','/api/scope'],

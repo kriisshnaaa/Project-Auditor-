@@ -16,6 +16,7 @@ services:
       - ./shared/migrations/0005_auth.sql:/docker-entrypoint-initdb.d/0005_auth.sql:ro
       - ./shared/migrations/0006_rate_limits.sql:/docker-entrypoint-initdb.d/0006_rate_limits.sql:ro
       - ./shared/migrations/0007_scope_authorizations.sql:/docker-entrypoint-initdb.d/0007_scope_authorizations.sql:ro
+      - ./shared/migrations/0008_report_lifecycle.sql:/docker-entrypoint-initdb.d/0008_report_lifecycle.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U auditor -d auditor"]
       interval: 5s

@@ -1,18 +1,19 @@
 import {randomUUID} from 'node:crypto';
 import {normalizeDastReport} from '../scanners/dastReport.ts';
-import {normalizeSiteConfig} from '../scanners/siteConfig.ts';
+import {isReportMetadata,normalizeSiteConfig} from '../scanners/siteConfig.ts';
 import { and, eq, sql, or, isNull, desc, asc, type SQL } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { scans, findings, llmUsage, llmCache, domainVerifications, oauthFlows, authSessions, scanRateLimits, scopeAuthorizations } from './schema.ts';
 import {approvedScopePaths,scopeId} from '../scopePolicy.ts';
 import type {HeaderFinding} from '../scanners/homepageHeaders.ts';
 import {normalizeDomain} from '../verify.ts';
-import type { Finding, Scan, ScanReport, ScanStatus } from '../types.ts';
+import {FINDING_REVIEW_STATUSES,type Finding,type Scan,type ScanReport,type ScanStatus,type FindingReviewStatus,type ReportMutationResult} from '../types.ts';
 
 function toFinding(row: typeof findings.$inferSelect): Finding {
-  const { file, line, evidence, explanation, fix, ...required } = row;
+  const { file, line, evidence, explanation, fix, reviewStatus, ...required } = row;
   return {
     ...required,
+    ...(reviewStatus!=='open'?{reviewStatus}:{}),
     ...(file !== null ? { file } : {}),
     ...(line !== null ? { line } : {}),
     ...(evidence !== null ? { evidence } : {}),
@@ -22,7 +23,7 @@ function toFinding(row: typeof findings.$inferSelect): Finding {
 }
 
 // Stable public report contract: account identifiers and internal job metadata never leave the query boundary.
-const scanColumns={id:scans.id,kind:scans.kind,repoUrl:scans.repoUrl,status:scans.status,error:scans.error,createdAt:scans.createdAt,updatedAt:scans.updatedAt};
+const scanColumns={id:scans.id,kind:scans.kind,repoUrl:scans.repoUrl,status:scans.status,cancelRequested:scans.cancelRequested,error:scans.error,createdAt:scans.createdAt,updatedAt:scans.updatedAt};
 const validAccount=(accountId:string)=>typeof accountId==='string'&&accountId.length>0&&accountId.length<=128&&!/\s/.test(accountId);
 
 export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
@@ -31,13 +32,14 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
       const [scan]=await tx.select(scanColumns).from(scans).where(predicate);
       if(!scan)return null;
       const rows=await tx.select().from(findings).where(eq(findings.scanId,scan.id));
-      return {scan,findings:rows.map(toFinding)};
+      const {cancelRequested,...publicScan}=scan;
+      return {scan:{...publicScan,...(cancelRequested?{cancelRequested:true}:{})},findings:rows.map(toFinding)};
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   const runningRepo=(id:string)=>and(eq(scans.id,id),eq(scans.status,'running'),eq(scans.kind,'repo'))!;
   const staleQueued=and(eq(scans.status,'queued'),eq(scans.kind,'repo'),sql`${scans.updatedAt} < CURRENT_TIMESTAMP - interval '10 minutes'`)!;
   async function lockRunning(tx:PgDatabase<T>,id:string){
-    const [row]=await tx.select({id:scans.id}).from(scans).where(runningRepo(id)).for('update');
+    const [row]=await tx.select({id:scans.id}).from(scans).where(and(runningRepo(id),eq(scans.cancelRequested,false))).for('update');
     if(!row)throw new Error('Scan is no longer running');
   }
   async function writeExplanations(tx:PgDatabase<T>,id:string,rows:Finding[]){
@@ -207,9 +209,45 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
       if(!validAccount(accountId))return [];
       return db.select(scanColumns).from(scans).where(eq(scans.accountId,accountId)).orderBy(desc(scans.createdAt),desc(scans.id)).limit(50);
     },
+    async setOwnedFindingReview(accountId:string,id:string,findingId:string,reviewStatus:FindingReviewStatus):Promise<ReportMutationResult>{
+      if(!validAccount(accountId)||!scopeId(id)||!scopeId(findingId)||!FINDING_REVIEW_STATUSES.includes(reviewStatus))return 'not-found';
+      return db.transaction(async tx=>{
+        const [scan]=await tx.select({status:scans.status}).from(scans).where(and(eq(scans.id,id),eq(scans.accountId,accountId))).for('update');
+        if(!scan)return 'not-found';
+        if(scan.status!=='done'&&scan.status!=='failed')return 'conflict';
+        const [finding]=await tx.select({ruleId:findings.ruleId}).from(findings).where(and(eq(findings.id,findingId),eq(findings.scanId,id)));
+        if(!finding||isReportMetadata(finding.ruleId))return 'not-found';
+        await tx.update(findings).set({reviewStatus}).where(and(eq(findings.id,findingId),eq(findings.scanId,id)));
+        return 'updated';
+      });
+    },
+    async deleteOwnedReport(accountId:string,id:string):Promise<ReportMutationResult>{
+      if(!validAccount(accountId)||!scopeId(id))return 'not-found';
+      return db.transaction(async tx=>{
+        const [scan]=await tx.select({status:scans.status}).from(scans).where(and(eq(scans.id,id),eq(scans.accountId,accountId))).for('update');
+        if(!scan)return 'not-found';
+        if(scan.status!=='done'&&scan.status!=='failed')return 'conflict';
+        await tx.delete(scans).where(and(eq(scans.id,id),eq(scans.accountId,accountId)));
+        return 'updated';
+      });
+    },
+    async requestOwnedCancellation(accountId:string,id:string):Promise<ReportMutationResult>{
+      if(!validAccount(accountId)||!scopeId(id))return 'not-found';
+      return db.transaction(async tx=>{
+        const [scan]=await tx.select({status:scans.status,kind:scans.kind}).from(scans).where(and(eq(scans.id,id),eq(scans.accountId,accountId))).for('update');
+        if(!scan)return 'not-found';
+        if(scan.kind!=='repo'||(scan.status!=='queued'&&scan.status!=='running'))return 'conflict';
+        await tx.update(scans).set(scan.status==='queued'?{cancelRequested:true,status:'failed',error:'Cancelled by owner',updatedAt:sql`now()`}:{cancelRequested:true}).where(eq(scans.id,id));
+        return 'updated';
+      });
+    },
+    async isRepoCancellationRequested(id:string):Promise<boolean>{
+      const [row]=await db.select({requested:scans.cancelRequested}).from(scans).where(runningRepo(id));
+      return !row||row.requested;
+    },
     async claimScan(id: string): Promise<boolean> {
       const [claimed] = await db.update(scans).set({ status: 'running', error: null, updatedAt: sql`now()` })
-        .where(and(eq(scans.id, id), eq(scans.status, 'queued'), eq(scans.kind,'repo'))).returning({ id: scans.id });
+        .where(and(eq(scans.id, id), eq(scans.status, 'queued'), eq(scans.kind,'repo'),eq(scans.cancelRequested,false))).returning({ id: scans.id });
       return Boolean(claimed);
     },
     async recoverExpiredRepoScans():Promise<number>{
@@ -227,7 +265,7 @@ export function createQueries<T extends PgQueryResultHKT>(db: PgDatabase<T>) {
       return Boolean(row);
     },
     async finishRunningRepoScan(id:string,status:'done'|'failed',error?:string):Promise<boolean>{
-      const [row]=await db.update(scans).set({status,error:error??null,updatedAt:sql`now()`}).where(runningRepo(id)).returning({id:scans.id});
+      const [row]=await db.update(scans).set({status:sql`case when ${scans.cancelRequested} then 'failed'::scan_status else ${status}::scan_status end`,error:sql`case when ${scans.cancelRequested} then 'Cancelled by owner' else ${error??null}::text end`,updatedAt:sql`now()`}).where(runningRepo(id)).returning({id:scans.id});
       return Boolean(row);
     },
     async addRunningRepoFindings(id:string,rows:Finding[]):Promise<void>{

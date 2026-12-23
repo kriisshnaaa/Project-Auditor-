@@ -12,7 +12,7 @@ beforeEach(async()=>{root=await mkdtemp(join(tmpdir(),'auditor-supervisor-test-'
 afterEach(async()=>{await rm(root,{recursive:true,force:true});});
 function setup(){
  const report={scan:{id:'scan',repoUrl:'https://github.com/example/demo',status:'queued' as const,error:null,createdAt:'',updatedAt:''},findings:[]};
- const q={getScan:vi.fn(async()=>report),claimScan:vi.fn(async()=>true),finishRunningRepoScan:vi.fn(async()=>true)};
+ const q={getScan:vi.fn(async()=>report),claimScan:vi.fn(async()=>true),isRepoCancellationRequested:vi.fn(async()=>false),finishRunningRepoScan:vi.fn(async()=>true)};
  return q;
 }
 test('normal process completion marks done and removes temporary files',async()=>{
@@ -90,4 +90,16 @@ test('unexpected parent IPC disconnect kills coordinator and its ordinary descen
  }finally{
   if(child.pid)try{process.kill(-child.pid,'SIGKILL');}catch{/* already gone */}
  }
+},8000);
+
+test('owner cancellation stops an in-flight process and cleans its workspace',async()=>{
+ const q=setup(),marker=join(root,'cancel-marker');
+ const running=makeSupervisedScan(q,{entry:fixture,root,timeoutMs:7000,args:()=>['hang',marker]})('scan');
+ await vi.waitFor(async()=>expect(await readFile(marker+'.descendant','utf8')).toBe('started'),{timeout:2000});
+ q.isRepoCancellationRequested.mockResolvedValue(true);
+ await running;
+ expect(q.finishRunningRepoScan).toHaveBeenCalledWith('scan','failed','Scan cancelled');
+ expect((await readdir(root)).sort()).toEqual(['cancel-marker.descendant','cancel-marker.started']);
+ await new Promise(resolve=>setTimeout(resolve,3300));
+ expect(await readdir(root)).not.toContain('cancel-marker');
 },8000);

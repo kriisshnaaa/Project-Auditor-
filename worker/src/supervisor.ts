@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import type {ScanQueries} from '@auditor/shared/db';
 
 type Outcome={status:'done'|'failed';error?:string};
-type Queries=Pick<ScanQueries,'getScan'|'claimScan'|'finishRunningRepoScan'>;
+type Queries=Pick<ScanQueries,'getScan'|'claimScan'|'finishRunningRepoScan'|'isRepoCancellationRequested'>;
 type Options={entry?:string;root?:string;timeoutMs?:number;args?:(id:string,url:string)=>string[];signal?:AbortSignal;connectionString?:string};
 const failure=(error:string):Outcome=>({status:'failed',error});
 const defaultEntry=fileURLToPath(new URL('./scanProcess.ts',import.meta.url));
@@ -59,11 +59,23 @@ export function makeSupervisedScan(queries:Queries,options:Options={}){
   const report=await queries.getScan(scanId);
   if(!report||!await queries.claimScan(scanId))return;
   let directory:string|undefined,outcome:Outcome=failure('Scan preparation failed');
+  const control=new AbortController();
+  const signal=options.signal?AbortSignal.any([options.signal,control.signal]):control.signal;
+  let stopped=false,controlFailed=false,timer:ReturnType<typeof setTimeout>|undefined;
+  async function monitor(){
+   try{
+    if(await queries.isRepoCancellationRequested(scanId)){if(!stopped)control.abort();return;}
+   }catch{if(!stopped){controlFailed=true;control.abort();}return;}
+   if(!stopped&&!signal.aborted)timer=setTimeout(()=>{void monitor();},1000);
+  }
+  void monitor();
   try{
    directory=await createJobWorkspace(options.root??defaultWorkspaceRoot());
-   outcome=await runProcess(options.entry??defaultEntry,options.args?.(scanId,report.scan.repoUrl)??[scanId,report.scan.repoUrl],directory,timeoutMs,options.connectionString,options.signal);
+   outcome=await runProcess(options.entry??defaultEntry,options.args?.(scanId,report.scan.repoUrl)??[scanId,report.scan.repoUrl],directory,timeoutMs,options.connectionString,signal);
+   if(controlFailed)outcome=failure('Scan control unavailable');
   }catch{/* Controlled preparation error; raw diagnostics may contain credentials. */}
   finally{
+   stopped=true;clearTimeout(timer);
    if(directory){
     try{await rm(directory,{recursive:true,force:true,maxRetries:3,retryDelay:100});}
     catch{outcome=failure('Scan workspace cleanup failed');}

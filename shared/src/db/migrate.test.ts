@@ -29,7 +29,7 @@ test('rejects altered or newer migration history without changing it', async () 
 }, 30000);
 test('rolls back a failed migration and does not mark it applied', async () => {
   const migrations = await loadMigrations();
-  await expect(applyMigrations(connection(), [...migrations, { name:'0008_bad.sql', digest:'bad', sql:'CREATE TABLE temporary_probe(id int); SELECT missing_column FROM temporary_probe;' }])).rejects.toThrow();
+  await expect(applyMigrations(connection(), [...migrations, { name:'0009_bad.sql', digest:'bad', sql:'CREATE TABLE temporary_probe(id int); SELECT missing_column FROM temporary_probe;' }])).rejects.toThrow();
   expect((await db.query("SELECT to_regclass('public.scans') AS name")).rows).toEqual([{name:null}]);
   expect(await applyMigrations(connection(), migrations)).toBe(migrations.length);
 }, 30000);

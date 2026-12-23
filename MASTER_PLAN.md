@@ -120,3 +120,6 @@ See `docs/superpowers/plans/2026-12-23-local-release-review.md`. All 11 API rout
 
 ### Offline owner measurement evidence
 Version 2 configuration import adds automatic evaluation of 12 aggregate criteria per numbered page and distinct measurement provenance without new network requests, scanner jobs or database migration. See `docs/superpowers/plans/2026-12-23-offline-measurements.md`. Manual configuration declarations remain v1; source-specific history comparison separates the formats. No connection to external crawling or active DAST. Real-service acceptance and public deployment are separate gates.
+
+### Private report lifecycle — 2026-12-23
+Database migration 0008, owner-bound review annotations, terminal report deletion, queued/running repository cancellation, supervisor termination, report filters, accurate cancellation status, and same-origin authenticated mutation routes implemented. Existing evidence and severity preserved. Functional tests and production smoke extended using only disposable data. See `docs/superpowers/plans/2026-12-23-report-lifecycle.md`. This release does not expand external target access, scanner rules or active discovery. Real OAuth and provider billing, Windows/WSL host checks, and production deployment remain separate acceptance requirements.

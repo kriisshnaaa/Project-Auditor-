@@ -1,7 +1,7 @@
 import {afterEach,beforeEach,expect,test,vi} from 'vitest';
 import {createHash} from 'node:crypto';
 import {POST} from '../app/api/scans/route';
-import {GET} from '../app/api/scans/[id]/route';
+import {GET,PATCH,DELETE as deleteReport} from '../app/api/scans/[id]/route';
 import {POST as verify} from '../app/api/verify/route';
 import {POST as check} from '../app/api/verify/check/route';
 import {POST as scope,DELETE as revoke} from '../app/api/scope/route';
@@ -98,4 +98,13 @@ test('verification quota failure denies a proof request before the verifier is c
  const request=new Request(origin+'/api/verify',{method:'POST',headers:headers(alice),body:JSON.stringify({domain:'example.com'})});
  expect((await verify(request)).status).toBe(429);
  expect(mocked.getDomainVerifier).not.toHaveBeenCalled();
+});
+
+test('report mutations reject missing sessions and foreign origins',async()=>{
+ const ctx={params:Promise.resolve({id})};
+ for(const [method,handler] of [['PATCH',PATCH],['DELETE',deleteReport]] as const){
+  const request=(token?:string,requestOrigin=origin)=>new Request(origin+'/api/scans/'+id,{method,headers:headers(token,requestOrigin),...(method==='PATCH'?{body:'{"action":"cancel"}'}:{})});
+  expect((await handler(request(),ctx)).status).toBe(401);
+  expect((await handler(request(alice,'https://attacker.example'),ctx)).status).toBe(403);
+ }
 });

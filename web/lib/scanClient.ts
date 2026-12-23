@@ -26,3 +26,15 @@ export async function fetchReport(id: string, signal: AbortSignal): Promise<Scan
   }
   return data;
 }
+
+export async function mutateReportClient(id:string,body:{action:'cancel'}|{action:'review';findingId:string;reviewStatus:import('@auditor/shared').FindingReviewStatus}|null):Promise<void>{
+ const response=await fetch(`/api/scans/${encodeURIComponent(id)}`,{
+  method:body?'PATCH':'DELETE',
+  ...(body?{headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{}),
+  signal:AbortSignal.timeout(15000),
+ });
+ if(response.ok)return;
+ if(response.status===401||response.status===404)throw new Error('Report unavailable. Sign in again or return to your workspace.');
+ if(response.status===409)throw new Error('Report state changed. Refresh and try again.');
+ throw new Error('Report action unavailable. Please try again.');
+}

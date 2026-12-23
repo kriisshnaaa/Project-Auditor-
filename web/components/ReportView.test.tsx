@@ -79,3 +79,16 @@ test('completed homepage provides a distinct measurement upload with a template'
  expect(html).toContain('Import owner measurement snapshot');
  expect(html).toContain('Download measurement template');
 });
+
+test('owner controls distinguish review decisions and active cancellation from completed reports',()=>{
+ const id='cca5f762-c316-4dc9-a5b0-72ca34c9be5f';
+ const html=render({scan:{...scan,id},findings:[{...low,reviewStatus:'resolved'}]});
+ expect(html).toContain('Marked resolved (not verified)');
+ expect(html).toContain('Delete report');
+ expect(html).toContain('Search findings');
+ expect(html).not.toContain('Cancel scan');
+ const pending=render({scan:{...scan,id,status:'running',cancelRequested:true},findings:[low]});
+ expect(pending).toContain('Waiting for the worker to stop and clean up');
+ expect(pending).not.toContain('Delete report');
+ expect(pending).not.toContain('Change review status');
+});

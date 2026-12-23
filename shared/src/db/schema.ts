@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { check, doublePrecision, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import type {FindingReviewStatus} from '../types.ts';
+import { boolean, check, doublePrecision, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const scanStatus = pgEnum('scan_status', ['queued', 'running', 'done', 'failed']);
 export const scanKind = pgEnum('scan_kind', ['repo', 'site']);
@@ -11,6 +12,7 @@ export const scans = pgTable('scans', {
   accountId: text('account_id'),
   status: scanStatus().notNull().default('queued'),
   error: text(),
+  cancelRequested: boolean('cancel_requested').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 }, (t) => [
@@ -31,8 +33,10 @@ export const findings = pgTable('findings', {
   explanation: text(),
   fix: text(),
   confidence: doublePrecision().notNull(),
+  reviewStatus: text('review_status').$type<FindingReviewStatus>().notNull().default('open'),
 }, (t) => [
   index('findings_scan_id_idx').on(t.scanId),
+  check('findings_review_status_valid',sql`${t.reviewStatus} in ('open','resolved','false-positive','accepted-risk')`),
   check('findings_confidence_range', sql`${t.confidence} between 0 and 1`),
   check('findings_line_positive', sql`${t.line} is null or ${t.line} > 0`),
 ]);

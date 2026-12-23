@@ -15,7 +15,7 @@ let ageScan:(id:string)=>Promise<void>;
 beforeAll(async () => {
   const initial = await readFile(new URL('../../migrations/0001_scans.sql', import.meta.url), 'utf8');
   const legacyInsert="INSERT INTO scans (id,repo_url) VALUES ('"+legacyId+"','https://github.com/example/legacy');";
-  const migration = initial + "\n" + legacyInsert + "\n" + await readFile(new URL('../../migrations/0004_scan_ownership.sql', import.meta.url), 'utf8') + '\n' + await readFile(new URL('../../migrations/0005_auth.sql', import.meta.url), 'utf8');
+  const migration = initial + "\n" + legacyInsert + "\n" + await readFile(new URL('../../migrations/0004_scan_ownership.sql', import.meta.url), 'utf8') + '\n' + await readFile(new URL('../../migrations/0005_auth.sql', import.meta.url), 'utf8') + '\n' + await readFile(new URL('../../migrations/0008_report_lifecycle.sql', import.meta.url), 'utf8');
   const testUrl = process.env.AUDITOR_TEST_DATABASE_URL;
   if (testUrl) {
     // Use only a disposable, empty test database. Migration refuses preexisting tables.
@@ -185,4 +185,40 @@ test('strict owner-only reports never expose legacy anonymous scans',async()=>{
  expect(await q.getOwnedScan(anonymous,'github:901')).toBeNull();
  expect(await q.getOwnedScan(owned,'github:902')).toBeNull();
  expect(await q.getOwnedScan(owned,'github:901')).toMatchObject({scan:{id:owned}});
+});
+
+test('owner report lifecycle: review annotations are separate, terminal-only and private',async()=>{
+ const owner='github:review-owner',id=await q.createScan('https://github.com/example/review',{accountId:owner});
+ const finding:Finding={id:randomUUID(),scanId:id,scanner:'fixture',ruleId:'rule',severity:'low',title:'Fixture review',confidence:1};
+ const marker:Finding={...finding,id:randomUUID(),ruleId:'site-evidence.imported'};
+ await q.addFindings(id,[finding,marker]);
+ expect(await q.setOwnedFindingReview(owner,id,finding.id,'resolved')).toBe('conflict');
+ await q.setStatus(id,'done');
+ expect(await q.setOwnedFindingReview('github:other',id,finding.id,'resolved')).toBe('not-found');
+ expect(await q.setOwnedFindingReview(owner,id,marker.id,'resolved')).toBe('not-found');
+ expect(await q.setOwnedFindingReview(owner,id,finding.id,'false-positive')).toBe('updated');
+ expect((await q.getOwnedScan(id,owner))?.findings).toEqual(expect.arrayContaining([{...finding,reviewStatus:'false-positive'}]));
+ expect(await q.setOwnedFindingReview(owner,id,finding.id,'open')).toBe('updated');
+ expect((await q.getOwnedScan(id,owner))?.findings).toEqual(expect.arrayContaining([finding]));
+ expect(await q.deleteOwnedReport('github:other',id)).toBe('not-found');
+ expect(await q.deleteOwnedReport(owner,id)).toBe('updated');
+ expect(await q.getScan(id)).toBeNull();
+});
+test('owner cancellation cannot be bypassed by a later claim or late running write',async()=>{
+ const owner='github:cancel-owner';
+ const queued=await q.createScan('https://github.com/example/queued',{accountId:owner});
+ expect(await q.deleteOwnedReport(owner,queued)).toBe('conflict');
+ expect(await q.requestOwnedCancellation('github:other',queued)).toBe('not-found');
+ expect(await q.requestOwnedCancellation(owner,queued)).toBe('updated');
+ expect(await q.claimScan(queued)).toBe(false);
+ expect((await q.getOwnedScan(queued,owner))?.scan).toMatchObject({status:'failed',error:'Cancelled by owner'});
+ const running=await q.createScan('https://github.com/example/running',{accountId:owner});
+ expect(await q.claimScan(running)).toBe(true);
+ expect(await q.requestOwnedCancellation(owner,running)).toBe('updated');
+ expect(await q.isRepoCancellationRequested(running)).toBe(true);
+ expect(await q.deleteOwnedReport(owner,running)).toBe('conflict');
+ await expect(q.addRunningRepoFindings(running,[{id:randomUUID(),scanId:running,scanner:'fixture',ruleId:'late',severity:'info',title:'Late write',confidence:1}])).rejects.toThrow();
+ expect(await q.finishRunningRepoScan(running,'done')).toBe(true);
+ expect((await q.getOwnedScan(running,owner))?.scan).toMatchObject({status:'failed',error:'Cancelled by owner'});
+ expect(await q.deleteOwnedReport(owner,running)).toBe('updated');
 });
