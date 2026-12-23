@@ -1,4 +1,5 @@
 import {getSessionUser} from '../../auth';
+import {readConfig} from '../../lib/auth';
 import {getDatabase} from '../../lib/db';
 import {Shell, Shield} from '../../components/ui/Shell';
 import {ScopeForm} from '../../components/ScopeForm';
@@ -11,7 +12,7 @@ export default async function Dashboard(){
   const user=await getSessionUser();
   if(!user)return <Shell active="dashboard"><section className="login-grid">
     <div className="login-copy"><p className="eyebrow">YOUR SECURITY WORKSPACE</p><h1>Every finding.<br/><span>One private place.</span></h1><p>Review your repository and website reports, track audit progress and manage website authorizations in your workspace.</p><div className="login-benefits"><span><i/> Access your own scan history</span><span><i/> Keep vulnerability reports private</span><span><i/> Verify domains you control</span></div></div>
-    <article className="panel login-panel" id="website-scope"><div className="login-emblem"><Shield/></div><h2>Welcome to Auditor</h2><p>Sign in to start auditing and manage your workspace.</p><a className="button primary full" href="/api/auth/github">Continue with GitHub <span aria-hidden="true">→</span></a><a className="text-link" href="/sample-report">Explore a sample report first</a></article>
+    <article className="panel login-panel" id="website-scope"><div className="login-emblem"><Shield/></div><h2>Welcome to Auditor</h2><p>Sign in to start auditing and manage your workspace.</p>{readConfig(process.env)?<a className="button primary full" href="/api/auth/github">Continue with GitHub <span aria-hidden="true">→</span></a>:<p role="alert" className="error">GitHub sign-in is not configured. Check the server’s OAuth settings before starting an audit.</p>}<a className="text-link" href="/sample-report">Explore a sample report first</a></article>
   </section></Shell>;
   const scans=await getDatabase().queries.listOwnedScans(user.accountId);
   const completed=scans.filter(scan=>scan.status==='done').length;

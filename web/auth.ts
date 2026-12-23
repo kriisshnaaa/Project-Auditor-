@@ -1,10 +1,10 @@
 import {headers} from 'next/headers';
-import {getDatabase,getScan,getOwnedScan} from './lib/db';
+import {getDatabase,getOwnedScan} from './lib/db';
 import {makeAuth,readConfig} from './lib/auth';
 
 export function authService(){
  const config=readConfig(process.env);
- // Lazy store: public scans and pages still work without a configured database/session.
+ // Lazy store: the public overview and sample still work without configured OAuth.
  return config?makeAuth({
   saveOAuthFlow:(...args)=>getDatabase().queries.saveOAuthFlow(...args),
   consumeOAuthFlow:(...args)=>getDatabase().queries.consumeOAuthFlow(...args),
@@ -21,13 +21,12 @@ export async function getSessionUser(request?:Request){
 }
 export async function getSessionScan(id:string,request?:Request){
  const accountId=(await getSessionUser(request))?.accountId;
- if(process.env.NODE_ENV==='production')return accountId?getOwnedScan(id,accountId):null;
- return getScan(id,accountId);
+ return accountId?getOwnedScan(id,accountId):null;
 }
 export async function withSessionMutation(request:Request,action:(accountId:string|undefined)=>Promise<Response>){
  try{
   const user=await getSessionUser(request);
-  if(user&&!authService()?.sameOrigin(request))return Response.json({error:'Invalid request origin'},{status:403});
+  if(user&&!authService()?.sameOrigin(request))return Response.json({error:'Invalid request origin'},{status:403,headers:{'cache-control':'no-store'}});
   return await action(user?.accountId);
- }catch{return Response.json({error:'Service temporarily unavailable'},{status:503});}
+ }catch{return Response.json({error:'Service temporarily unavailable'},{status:503,headers:{'cache-control':'no-store'}});}
 }

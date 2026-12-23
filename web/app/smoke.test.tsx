@@ -2,14 +2,16 @@ import { expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import Home from './page';
+import {ScanForm} from '../components/ScanForm';
 test('web renders repository scan form using shared app name', () => {
   const html = renderToStaticMarkup(createElement(Home));
   expect(html).toContain('AI App Security Auditor');
-  expect(html).toContain('Start scan');
+  expect(html).toContain('href="/dashboard"');
+  expect(html).not.toContain('id="repo-url"');
 });
 
 test('form cannot submit before hydration', () => {
-  expect(renderToStaticMarkup(createElement(Home))).toMatch(/<button[^>]*disabled/);
+  expect(renderToStaticMarkup(createElement(ScanForm))).toMatch(/<button[^>]*disabled/);
 });
 
 test('website target leads to authorization rather than a pretend scan', () => {

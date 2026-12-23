@@ -3,6 +3,11 @@ import {createHash} from 'node:crypto';
 import {POST} from '../app/api/scans/route';
 import {GET} from '../app/api/scans/[id]/route';
 import {POST as verify} from '../app/api/verify/route';
+import {POST as check} from '../app/api/verify/check/route';
+import {POST as scope,DELETE as revoke} from '../app/api/scope/route';
+import {POST as review} from '../app/api/site-reviews/route';
+import {POST as dast} from '../app/api/dast-imports/route';
+import {POST as config} from '../app/api/site-config-imports/route';
 const id='cca5f762-c316-4dc9-a5b0-72ca34c9be5f';
 const origin='https://auditor.example';
 const alice='a'.repeat(43),bob='b'.repeat(43);
@@ -35,10 +40,9 @@ test('owner reports are bound to session; spoofed header and second account rece
 test('submission trusts session only and rejects cross-origin authenticated mutations',async()=>{
  expect((await POST(submission(bob))).status).toBe(201);
  expect(mocked.createQueuedScan).toHaveBeenLastCalledWith('https://github.com/example/demo','github:2');
- expect((await POST(submission())).status).toBe(201);
- expect(mocked.createQueuedScan).toHaveBeenLastCalledWith('https://github.com/example/demo',undefined);
+ expect((await POST(submission())).status).toBe(401);
  expect((await POST(submission(bob,'https://attacker.example'))).status).toBe(403);
- expect(mocked.createQueuedScan).toHaveBeenCalledTimes(2);
+ expect(mocked.createQueuedScan).toHaveBeenCalledTimes(1);
 });
 test('domain proof requires a trusted session and same origin before contacting verifier',async()=>{
  const request=(value?:string,requestOrigin=origin)=>new Request(origin+'/api/verify',{method:'POST',headers:headers(value,requestOrigin),body:JSON.stringify({domain:'example.com'})});
@@ -47,16 +51,30 @@ test('domain proof requires a trusted session and same origin before contacting 
  expect(mocked.getDomainVerifier).not.toHaveBeenCalled();
 });
 
-test('sixth anonymous scan is rejected before enqueue even when forwarded IP is spoofed',async()=>{
- let used=0;
- mocked.consumeScanQuota.mockImplementation(async(scope:string)=>scope==='anon:shared'&&++used<=5);
- for(let i=0;i<6;i++){
-  const request=new Request(origin+'/api/scans',{method:'POST',headers:{'x-forwarded-for':'192.0.2.'+i},body:JSON.stringify({repoUrl:'https://github.com/example/demo'})});
-  expect((await POST(request)).status).toBe(i<5?201:429);
- }
- expect(mocked.createQueuedScan).toHaveBeenCalledTimes(5);
+test('anonymous requests cannot reserve quota or queue jobs in development',async()=>{
+ vi.stubEnv('NODE_ENV','development');
+ expect((await POST(submission())).status).toBe(401);
+ expect(mocked.consumeScanQuota).not.toHaveBeenCalled();
+ expect(mocked.createQueuedScan).not.toHaveBeenCalled();
+ const ctx={params:Promise.resolve({id})};
+ expect((await GET(new Request(origin+'/api/scans/'+id),ctx)).status).toBe(404);
+ expect(mocked.getScan).not.toHaveBeenCalled();
 });
-
+test('all seven website mutation methods reject missing sessions and foreign origins',async()=>{
+ const methods=[
+  ['POST','/api/verify',verify],['POST','/api/verify/check',check],['POST','/api/scope',scope],['DELETE','/api/scope',revoke],
+  ['POST','/api/site-reviews',review],['POST','/api/dast-imports',dast],['POST','/api/site-config-imports',config],
+ ] as const;
+ for(const [method,path,handler] of methods){
+  const request=(token?:string,requestOrigin=origin)=>new Request(origin+path,{method,headers:headers(token,requestOrigin),body:'{}'});
+  expect((await handler(request())).status).toBe(401);
+  const denied=await handler(request(alice,'https://attacker.example'));
+  expect(denied.status).toBe(403);
+  expect(denied.headers.get('cache-control')).toBe('no-store');
+ }
+ expect(mocked.consumeScanQuota).not.toHaveBeenCalled();
+ expect(mocked.getDomainVerifier).not.toHaveBeenCalled();
+});
 test('quota store outage fails closed without queueing',async()=>{
  mocked.consumeScanQuota.mockRejectedValueOnce(new Error('database offline'));
  expect((await POST(submission(bob))).status).toBe(503);

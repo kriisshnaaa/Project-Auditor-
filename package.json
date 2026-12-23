@@ -6,6 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev:web": "pnpm --filter @auditor/web dev",
     "dev": "pnpm --parallel --filter @auditor/web --filter @auditor/worker dev",
     "test": "pnpm -r test && vitest run scripts/eval.test.ts",
     "lint": "eslint .",

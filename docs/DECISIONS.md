@@ -43,3 +43,6 @@
 
 ### 2026-12-23 — Owner configuration coverage
 Use a bounded self-reported checklist for multi-page evidence rather than external target discovery. Each page has fixed outcome fields, defaults to unknown, and stores only ordinal coverage counters and owner-declared informational review reminders. The existing completed owned-site import boundary and terminal report schema avoid a database migration or worker change. Compare only like-source report counts; coverage is not a security score or independent verification.
+
+### 2026-12-23 — Local acceptance review
+Require a trusted account for repository submissions and all report retrievals regardless of NODE_ENV; legacy unowned reports stay inaccessible through web routes. Keep local HTTP OAuth development-only and bind the development web listener to loopback. The unauthenticated overview and sample remain available, with audit submission In the signed-in workspace. Report polling now distinguishes terminal authorization/access failures from transient outages, pauses repeated failures and exposes a manual retry. No expansion of website or repository analysis scope.

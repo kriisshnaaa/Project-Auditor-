@@ -1,11 +1,11 @@
 # AI App Security Auditor
-A work-in-progress application to review public GitHub repositories and (later) ownership-verified sites for security issues. **Development MVP: public repository secret, dependency vulnerability, missing/recent package and five static rule checks are implemented; not ready for public deployment.**
+A private workspace for reviewing repository reports and ownership-verified HTTPS homepage configuration. Offline owner configuration and ZAP report imports are supported. **Local acceptance is separate from validated production hosting. External active scanning and arbitrary external crawling are excluded.**
 ## Development
 Requires Node 24 and pnpm 11.25.0. Flask authorization analysis also requires a Linux worker with system Python 3 at `/usr/bin/python3`; if it is missing or parsing fails, the report shows incomplete coverage.
 ```sh
 pnpm install
-pnpm dev
-# http://localhost:3000
+pnpm --filter @auditor/web dev
+# http://localhost:3000 (sign-in configuration required)
 pnpm check
 ```
 Follow MASTER_PLAN.md; docs/CLAUDE_PLAN.md preserves requirements, docs/TEST_LOG.md tracks verification, and docs/DECISIONS.md records choices.
@@ -97,12 +97,12 @@ Fresh volumes also apply migration 0005. For existing databases, apply after 000
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U auditor -d auditor < shared/migrations/0005_auth.sql
 ```
 
-Register a GitHub OAuth app with callback `<AUDITOR_APP_ORIGIN>/api/auth/github/callback`. Configure the server-only `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and canonical `AUDITOR_APP_ORIGIN` in your ignored environment. Production requires HTTPS; local development can use `http://localhost:3000`. The OAuth flow uses browser-bound single-use state, PKCE, and a seven-day opaque session with server-side revocation. No GitHub access token is stored and no repository access scope is requested. Signed-in repository submissions are private; legacy anonymous reports remain accessible by link. Real sign-in and second-account isolation still require an OAuth app and native PostgreSQL. Do not publish the service before T19 deployment safeguards pass.
+Register a GitHub OAuth app with callback `<AUDITOR_APP_ORIGIN>/api/auth/github/callback`. Configure the server-only `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and canonical `AUDITOR_APP_ORIGIN` in your ignored environment. Production requires HTTPS; local development can use `http://localhost:3000`. The OAuth flow uses browser-bound single-use state, PKCE, and a seven-day opaque session with server-side revocation. No GitHub access token is stored and no repository access scope is requested. Repository submissions and report reads require an authenticated owner in both development and production. Legacy unowned reports are not exposed through the web application. Real sign-in and second-account isolation still require an OAuth app and native PostgreSQL. Do not publish the service before T19 deployment safeguards pass.
 
 ## Native PostgreSQL CI and repository submission quotas
 The `native-db` GitHub Actions job starts a fresh disposable Compose database, applies all numbered migrations, inspects tables, executes multi-pool token budget, session, ownership, quota and transactional queue tests, then removes its temporary volume. For local reproduction use a **fresh disposable** Compose database and explicitly set `AUDITOR_NATIVE_TEST_DATABASE_URL` before running `pnpm --filter @auditor/shared test native-postgres`. Never point that test at production data.
 
-Repository submissions now reserve an hourly quota in PostgreSQL before creating a queue job: 5 anonymous, 10 per signed-in account, and 60 total across all principals. A denied principal reservation rolls back the global reservation. Windows start on the first accepted attempt; a database failure refuses the submission. Failed enqueue attempts still consume quota. Anonymous requests share one bucket by default, so arbitrary forwarded HTTP headers cannot bypass the limit. An isolated, non-bypassable reverse proxy that strips and overwrites `x-auditor-client-ip` may explicitly enable `AUDITOR_TRUST_PROXY_IP=1`; otherwise leave it disabled. Production proxy enforcement and other endpoint limits still require verification. Repository worker supervision supplies a hard 290-second deadline and defensive cleanup.
+Repository submissions now reserve an hourly quota in PostgreSQL before creating a queue job: 5 anonymous, 10 per signed-in account, and 60 total across all principals. A denied principal reservation rolls back the global reservation. Windows start on the first accepted attempt; a database failure refuses the submission. Failed enqueue attempts still consume quota. Anonymous requests share one bucket by default, so arbitrary forwarded HTTP headers cannot bypass the limit. An isolated, non-bypassable reverse proxy that strips and overwrites `x-auditor-client-ip` may explicitly enable `AUDITOR_TRUST_PROXY_IP=1`; otherwise leave it disabled. The web application no longer permits anonymous submissions, including in development. Production proxy enforcement and other endpoint limits still require verification. Repository worker supervision supplies a hard 290-second deadline and defensive cleanup.
 
 Existing databases must apply the following migration once after 0005 (back up first):
 ```sh
@@ -166,3 +166,11 @@ migrations without internal transaction control statements.
 
 Railway references: [Dockerfile path](https://docs.railway.com/builds/dockerfiles),
 [pre-deploy migrations](https://docs.railway.com/deployments/pre-deploy-command).
+
+
+## Local Windows / VS Code acceptance (no Railway)
+Use the VS Code WSL extension for the Linux-specific worker and a dedicated local PostgreSQL database. The web interface itself can run on Windows or WSL. Install the pinned Node and pnpm versions, use a fresh dedicated database and provide the root ignored `.env` from `.env.example`. Do not share OAuth secrets in chat or Git.
+- Use a GitHub OAuth app configured for `http://localhost:3000` and the callback `http://localhost:3000/api/auth/github/callback` in **development**. Do not use the HTTP origin for an ordinary production deployment.
+- The web process listens on loopback by default. In VS Code's terminal, explicitly load the root `.env` before starting the web package (the two workspace processes do not automatically share root env files). From the repository root, use `node --env-file=.env --run dev:web` to load the ignored root configuration and start the loopback web interface. Run with a configured database and OAuth app; missing sign-in settings are explained in the workspace. Existing database migration instructions above apply; the ledger runner is for a fresh dedicated database or a database it initialized, not an untracked Compose schema.
+- The Linux worker's existing fail-closed host isolation requirements are unchanged. Windows-native execution is not supported for that worker. Do not bypass the isolation probe.
+- Verify private login, owner report visibility, logout, failure states and UI in your own local environment before claiming real-service acceptance. Use the isolated fixture or owner-approved evidence for review tests. No deployment or real provider credential is required to run the automated test suite.

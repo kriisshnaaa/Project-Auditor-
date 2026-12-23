@@ -20,6 +20,7 @@ export function ScopeForm(){
   try{await run();}catch(error){setMessage(error instanceof Error?error.message:'Request failed');}finally{setBusy(false);}
  }
  function createProof(event:FormEvent){event.preventDefault();void action(async()=>{
+  setConfirmed(false);setChallenge(null);setGrant(null);
   const input=domain.trim();
   const url=new URL(input.includes('://')?input:'https://'+input);
   if(url.protocol!=='https:'||url.username||url.password||url.port||url.pathname!=='/'||url.search||url.hash)throw new Error('Enter an HTTPS homepage URL or exact hostname.');
@@ -30,14 +31,14 @@ export function ScopeForm(){
   <p>Verify domain control, then review security headers on the HTTPS homepage. No crawling or active attacks; website login credentials are not needed.</p>
   <form className="scope-form" onSubmit={createProof}>
    <label htmlFor="scope-domain">Website HTTPS URL or hostname</label>
-   <div className="input-row"><input id="scope-domain" value={domain} placeholder="https://your-domain.com" required disabled={busy} onChange={e=>{setDomain(e.target.value);setChallenge(null);setGrant(null);}}/>
+   <div className="input-row"><input id="scope-domain" value={domain} placeholder="https://your-domain.com" required disabled={busy} onChange={e=>{setDomain(e.target.value);setChallenge(null);setGrant(null);setConfirmed(false);}}/>
    <button disabled={busy} type="submit">Create ownership challenge</button></div>
   </form>
   {challenge&&<div className="scope-step">
    <p>Ask the website owner to publish this token as plain text:</p>
    <p><code>{challenge.url}</code></p><pre className="proof-token">{challenge.token}</pre>
    <label htmlFor="scope-paths">Exact approved paths (one per line)</label>
-   <textarea id="scope-paths" value={paths} onChange={e=>setPaths(e.target.value)} disabled={busy}/>
+   <textarea id="scope-paths" value={paths} onChange={e=>{setPaths(e.target.value);setConfirmed(false);setGrant(null);}} disabled={busy}/>
    <label className="checkbox-label"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy}/> I have explicit written permission for the listed scope and test window.</label>
    <button type="button" disabled={busy||!confirmed} onClick={()=>void action(async()=>{
     const data=await api('/api/scope','POST',{domain:challenge.domain,paths:paths.split('\n').map(p=>p.trim()).filter(Boolean),confirmed});

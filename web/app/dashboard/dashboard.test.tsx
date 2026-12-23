@@ -1,10 +1,18 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 const mocks=vi.hoisted(()=>({user:vi.fn(),scans:vi.fn()}));
 vi.mock('../../auth',()=>({getSessionUser:mocks.user}));
 vi.mock('../../lib/db',()=>({getDatabase:()=>({queries:{listOwnedScans:mocks.scans}})}));
 import Dashboard from './page';
-beforeEach(()=>{mocks.user.mockReset();mocks.scans.mockReset();});
+beforeEach(()=>{mocks.user.mockReset();mocks.scans.mockReset();vi.stubEnv('AUDITOR_APP_ORIGIN','https://auditor.example');vi.stubEnv('GITHUB_CLIENT_ID','fixture');vi.stubEnv('GITHUB_CLIENT_SECRET','fixture');});
+afterEach(()=>vi.unstubAllEnvs());
+test('missing OAuth setup is explained without offering a broken sign-in link',async()=>{
+ vi.stubEnv('GITHUB_CLIENT_SECRET','');
+ mocks.user.mockResolvedValue(undefined);
+ const html=renderToStaticMarkup(await Dashboard());
+ expect(html).toContain('GitHub sign-in is not configured');
+ expect(html).not.toContain('href="/api/auth/github"');
+});
 test('signed-out workspace offers sign in without querying private reports',async()=>{
  mocks.user.mockResolvedValue(undefined);
  const html=renderToStaticMarkup(await Dashboard());

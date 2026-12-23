@@ -86,3 +86,23 @@ const configHtml=await fetch(base+'/scan/'+configId,{headers:headers(owner),sign
 assert.equal(configHtml.status,200);
 assert.match(await configHtml.text(),/Owner-reported configuration coverage/);
 console.log('Configuration checklist, scoped persistence, private report and coverage rendering passed.');
+
+// Remaining route contracts: fixed synthetic inputs, no provider exchange or website contact.
+for(const [method,path] of [
+ ['POST','/api/verify'],['POST','/api/verify/check'],['POST','/api/scope'],['DELETE','/api/scope'],
+]){
+ const request=(session,requestOrigin=origin)=>fetch(base+path,{method,headers:headers(session,requestOrigin),body:'{}',signal:AbortSignal.timeout(10000)});
+ assert.equal((await request()).status,401,path);
+ assert.equal((await request(other,'https://wrong.example')).status,403,path);
+ assert.equal((await request(other)).status,400,path);
+}
+const login=await fetch(base+'/api/auth/github',{redirect:'manual',signal:AbortSignal.timeout(10000)});
+assert.equal(login.status,303);
+const loginTarget=new URL(login.headers.get('location'));
+assert.equal(loginTarget.origin,'https://github.com');
+assert.equal(loginTarget.pathname,'/login/oauth/authorize');
+assert.equal((await fetch(base+'/api/auth/github/callback',{redirect:'manual',signal:AbortSignal.timeout(10000)})).status,400);
+assert.equal((await fetch(base+'/api/auth/logout',{method:'POST',headers:headers(other,'https://wrong.example'),redirect:'manual',signal:AbortSignal.timeout(10000)})).status,403);
+assert.equal((await fetch(base+'/api/auth/logout',{method:'POST',headers:headers(owner),redirect:'manual',signal:AbortSignal.timeout(10000)})).status,303);
+assert.equal((await read(owner,configId)).status,404);
+console.log('All API route boundaries, OAuth redirect and callback rejection, logout revocation passed.');

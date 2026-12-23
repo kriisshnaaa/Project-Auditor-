@@ -1,7 +1,6 @@
 import { APP_NAME } from '@auditor/shared';
 import { Shell } from '../components/ui/Shell';
 import { Radar } from '../components/ui/Radar';
-import { ScanForm } from '../components/ScanForm';
 
 export default function Home() {
   return <Shell active="home">
@@ -21,7 +20,7 @@ export default function Home() {
         <article className="panel target-card">
           <div className="target-top"><span className="feature-icon code-icon" aria-hidden="true">&lt;/&gt;</span><span className="pill available"><i/> Repository audit</span></div>
           <h3>GitHub repository</h3><p>Inspect source code and dependencies without running the project.</p>
-          <ScanForm/>
+          <a className="button primary full" href="/dashboard">Open workspace to start <span aria-hidden="true">→</span></a>
         </article>
         <article className="panel target-card">
           <div className="target-top"><span className="feature-icon globe-icon" aria-hidden="true"><i/></span><span className="pill">Authorization</span></div>
